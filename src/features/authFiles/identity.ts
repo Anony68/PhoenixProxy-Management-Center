@@ -17,7 +17,7 @@
 
 import type { AuthFileItem } from '@/types';
 
-export type AuthFileIdentityKind = 'email' | 'projectId' | 'fileName';
+export type AuthFileIdentityKind = 'label' | 'email' | 'projectId' | 'fileName';
 
 export type AuthFileIdentity = {
   /** 卡片主行。无任何身份线索时为空串——不伪造占位符。 */
@@ -42,21 +42,51 @@ export const stripJsonExtension = (name: string): string => {
 };
 
 /**
- * 身份回落链：email → projectId → 文件名（去 .json）。
+ * Identity fallback chain: user label → email → projectId → file name (without .json).
  * 刻意与 provider 无关：runtime-only 虚拟凭证（name === email === 频道 ID）
  * 由副行去重守卫结构性处理，比按 provider 白名单更稳。
  */
 export const deriveAuthFileIdentity = (file: AuthFileItem): AuthFileIdentity => {
   const fullName = readIdentityText(file.name);
   const base = stripJsonExtension(fullName);
+  const label = readIdentityText(file.displayLabel);
   const email = readIdentityText(file.email);
   const projectId = readIdentityText(file.projectId);
 
-  const kind: AuthFileIdentityKind = email ? 'email' : projectId ? 'projectId' : 'fileName';
-  const primary = email || projectId || base;
+  const kind: AuthFileIdentityKind = label
+    ? 'label'
+    : email
+      ? 'email'
+      : projectId
+        ? 'projectId'
+        : 'fileName';
+  const primary = label || email || projectId || base;
 
+  // A user label keeps the account (or file name) visible on the second line.
+  const fallback = kind === 'label' ? email || projectId || base : base;
   const secondary =
-    kind === 'fileName' || !base || base.toLowerCase() === primary.toLowerCase() ? null : base;
+    kind === 'fileName' || !fallback || fallback.toLowerCase() === primary.toLowerCase()
+      ? null
+      : fallback;
 
   return { primary, kind, secondary, fullName };
+};
+
+/**
+ * Compact card title for credentials identified only by file name: drops the provider prefix
+ * the type badge already shows, then keeps the first segment and the tail of long IDs
+ * ("cursor-google-oauth2_user_01KR…TJ" → "google…8EG1TJ"). The full name stays in the tooltip.
+ */
+export const shortAuthFileName = (base: string, prefixes: string[]): string => {
+  let name = base.trim();
+  const lower = name.toLowerCase();
+  const prefix = prefixes
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .find((p) => lower.startsWith(`${p}-`) && lower.length > p.length + 1);
+  if (prefix) name = name.slice(prefix.length + 1);
+  if (name.length <= 20) return name;
+  const head = name.split(/[-_.]/)[0].slice(0, 12);
+  return `${head}…${name.slice(-6)}`;
 };

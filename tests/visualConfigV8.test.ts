@@ -172,6 +172,7 @@ describe('v8 scalar read/write path parity', () => {
     'port',
     'errorLogsMaxFiles',
     'logsMaxTotalSizeMb',
+    'logsMaxAgeHours',
     'redisUsageQueueRetentionSeconds',
     'requestRetry',
     'maxRetryCredentials',

@@ -493,10 +493,23 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['observability', 'logs', 'logging-to-file'],
   },
   {
+    fieldId: 'requestLog',
+    sectionId: 'logging',
+    labelKey: L('sections.system.request_log'),
+    hintKey: L('sections.system.request_log_desc'),
+    yamlKeys: ['observability', 'logs', 'request-log'],
+  },
+  {
     fieldId: 'logsMaxTotalSizeMb',
     sectionId: 'logging',
     labelKey: L('sections.system.logs_max_size'),
     yamlKeys: ['observability', 'logs', 'logs-max-total-size-mb'],
+  },
+  {
+    fieldId: 'logsMaxAgeHours',
+    sectionId: 'logging',
+    labelKey: L('sections.system.logs_max_age_hours'),
+    yamlKeys: ['observability', 'logs', 'logs-max-age-hours'],
   },
   {
     fieldId: 'errorLogsMaxFiles',

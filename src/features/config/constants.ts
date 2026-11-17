@@ -74,7 +74,7 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
       'transientErrorCooldownSeconds',
       'videoResultAuthCacheTTL',
     ],
-    logging: ['errorLogsMaxFiles', 'logsMaxTotalSizeMb', 'redisUsageQueueRetentionSeconds'],
+    logging: ['errorLogsMaxFiles', 'logsMaxTotalSizeMb', 'logsMaxAgeHours', 'redisUsageQueueRetentionSeconds'],
     streaming: [
       'streaming.keepaliveSeconds',
       'streaming.bootstrapRetries',
@@ -169,7 +169,9 @@ export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   debug: ['debug'],
   commercialMode: ['commercialMode'],
   loggingToFile: ['loggingToFile'],
+  requestLog: ['requestLog'],
   logsMaxTotalSizeMb: ['logsMaxTotalSizeMb'],
+  logsMaxAgeHours: ['logsMaxAgeHours'],
   errorLogsMaxFiles: ['errorLogsMaxFiles'],
   redisUsageQueueRetentionSeconds: ['redisUsageQueueRetentionSeconds'],
   usageStatisticsEnabled: ['usageStatisticsEnabled'],

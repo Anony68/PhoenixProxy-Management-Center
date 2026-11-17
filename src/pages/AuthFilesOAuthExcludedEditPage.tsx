@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRevealGroup } from '@/hooks/motion';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
@@ -28,6 +29,7 @@ type LocationState = { fromAuthFiles?: boolean } | null;
 
 export function AuthFilesOAuthExcludedEditPage() {
   const { t } = useTranslation();
+  const headerRevealRef = useRevealGroup<HTMLDivElement>();
   const navigate = useNavigate();
   const location = useLocation();
   const { showConfirmation, showNotification } = useNotificationStore();
@@ -369,13 +371,17 @@ export function AuthFilesOAuthExcludedEditPage() {
         </Card>
       ) : (
         <>
-          <div className={styles.intro}>
+          <div className={styles.intro} ref={headerRevealRef}>
             <span className={styles.introIcon}>
               <IconEyeOff size={22} aria-hidden="true" />
             </span>
             <div>
-              <h1 className={styles.introTitle}>{t('oauth_excluded.title')}</h1>
-              <p className={styles.description}>{t('oauth_excluded.editor_description')}</p>
+              <h1 className={styles.introTitle} data-reveal>
+                {t('oauth_excluded.title')}
+              </h1>
+              <p className={styles.description} data-reveal>
+                {t('oauth_excluded.editor_description')}
+              </p>
             </div>
           </div>
 

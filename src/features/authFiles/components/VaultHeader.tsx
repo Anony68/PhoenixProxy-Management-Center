@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { PageDescription } from '@/components/common/PageDescription';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { IconRefreshCw, IconUpload } from '@/components/ui/icons';
@@ -17,6 +19,8 @@ export type VaultHeaderProps = {
   refreshingCredentials?: boolean;
   credentialRefreshDisabled?: boolean;
   onRefreshCredentials?: () => void;
+  hideUpload?: boolean;
+  extraAction?: ReactNode;
 };
 
 /**
@@ -37,6 +41,8 @@ export function VaultHeader(props: VaultHeaderProps) {
     refreshingCredentials = false,
     credentialRefreshDisabled = false,
     onRefreshCredentials,
+    hideUpload = false,
+    extraAction,
   } = props;
   const { t } = useTranslation();
   const revealRef = useRevealGroup<HTMLElement>();
@@ -47,6 +53,7 @@ export function VaultHeader(props: VaultHeaderProps) {
         <h1 className={styles.title} data-reveal>
           {t('auth_files.title')}
         </h1>
+        <PageDescription>{t('page_desc.ai_providers')}</PageDescription>
         <p className={styles.meta} data-reveal>
           <span className={styles.metaTotal}>
             {t('auth_files.meta_total', { count: totalCount })}
@@ -92,15 +99,18 @@ export function VaultHeader(props: VaultHeaderProps) {
           <IconRefreshCw size={14} className={refreshing ? styles.spinning : undefined} />
           {t('common.refresh')}
         </button>
-        <button
-          type="button"
-          className={styles.primaryAction}
-          onClick={onUpload}
-          disabled={disableControls || uploading}
-        >
-          {uploading ? <LoadingSpinner size={14} /> : <IconUpload size={15} />}
-          {t('auth_files.upload_button')}
-        </button>
+        {!hideUpload && (
+          <button
+            type="button"
+            className={styles.primaryAction}
+            onClick={onUpload}
+            disabled={disableControls || uploading}
+          >
+            {uploading ? <LoadingSpinner size={14} /> : <IconUpload size={15} />}
+            {t('auth_files.upload_button')}
+          </button>
+        )}
+        {extraAction}
       </div>
     </header>
   );

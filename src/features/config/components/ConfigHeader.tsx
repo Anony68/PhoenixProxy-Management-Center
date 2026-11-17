@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { PageDescription } from '@/components/common/PageDescription';
 import { useTranslation } from 'react-i18next';
 import { IconRefreshCw } from '@/components/ui/icons';
 import type { HeaderMetaSegment } from '../uiState';
@@ -39,6 +40,7 @@ export function ConfigHeader({
         <h1 className={styles.title} data-reveal>
           {t('config_management.title')}
         </h1>
+        <PageDescription>{t('page_desc.config')}</PageDescription>
         <p className={styles.meta} data-reveal>
           {meta.map((segment, index) => (
             <Fragment key={segment.key}>

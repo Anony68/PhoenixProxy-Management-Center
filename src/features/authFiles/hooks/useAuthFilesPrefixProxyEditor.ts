@@ -54,6 +54,7 @@ export type PrefixProxyEditorField =
   | 'usingApi'
   | 'useSiwc'
   | 'note'
+  | 'label'
   | 'excludedModelsText'
   | 'headersText';
 
@@ -86,6 +87,8 @@ export type PrefixProxyEditorState = {
   usingApiTouched: boolean;
   note: string;
   noteTouched: boolean;
+  label: string;
+  labelTouched: boolean;
   excludedModelsText: string;
   excludedModelsTouched: boolean;
   headersText: string;
@@ -347,6 +350,13 @@ export const buildAuthFileFieldsPatch = (
     }
   }
 
+  if (editor.labelTouched) {
+    const nextLabel = editor.label.trim();
+    if (nextLabel !== normalizeTextField(original.label)) {
+      patch.label = nextLabel;
+    }
+  }
+
   if (editor.noteTouched) {
     const originalNote = normalizeTextField(original.note);
     const nextNote = editor.note.trim();
@@ -446,6 +456,14 @@ const buildPrefixProxyUpdatedText = (
   }
   if (patch['disable-cooling'] !== undefined) {
     next['disable-cooling'] = patch['disable-cooling'];
+  }
+
+  if (patch.label !== undefined) {
+    if (patch.label) {
+      next.label = patch.label;
+    } else if ('label' in next) {
+      delete next.label;
+    }
   }
 
   if (patch.note !== undefined) {
@@ -556,6 +574,8 @@ export function useAuthFilesPrefixProxyEditor(
       usingApiTouched: false,
       note: '',
       noteTouched: false,
+      label: '',
+      labelTouched: false,
       excludedModelsText: '',
       excludedModelsTouched: false,
       headersText: '',
@@ -608,6 +628,7 @@ export function useAuthFilesPrefixProxyEditor(
         : false;
       const usingApi = supportsAuthFileUsingApi(providerKey) ? readAuthFileUsingApi(json) : false;
       const note = typeof json.note === 'string' ? json.note : '';
+      const label = typeof json.label === 'string' ? json.label : '';
       const excludedModelsText = readExcludedModels(json).join('\n');
       const headers = json.headers;
       let headersText = '';
@@ -644,6 +665,8 @@ export function useAuthFilesPrefixProxyEditor(
           usingApiTouched: false,
           note,
           noteTouched: false,
+          label,
+          labelTouched: false,
           excludedModelsText,
           excludedModelsTouched: false,
           headersText,
@@ -709,6 +732,7 @@ export function useAuthFilesPrefixProxyEditor(
         return { ...prev, usingApi: Boolean(value), usingApiTouched: true };
       }
       if (field === 'note') return { ...prev, note: String(value), noteTouched: true };
+      if (field === 'label') return { ...prev, label: String(value), labelTouched: true };
       if (field === 'excludedModelsText') {
         return {
           ...prev,

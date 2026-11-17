@@ -46,6 +46,7 @@ export type AuthFileFieldsPatch = {
   using_api?: boolean;
   use_siwc?: boolean;
   note?: string;
+  label?: string;
   excluded_models?: string[];
   'excluded-models'?: string[];
   expired?: string;
@@ -274,6 +275,7 @@ const normalizeAuthFileEntry = (
     typeof entry.statusMessage === 'string' ? entry.statusMessage.trim() : '';
   const statusMessage = readTextField(entry, 'status_message') || declaredStatusMessage;
   const note = readTextField(entry, 'note');
+  const displayLabel = readTextField(entry, 'display_label');
   const email = readTextField(entry, 'email');
   // Never normalize account/account_type: API-key credentials expose secrets there.
   const projectId = readTextField(entry, 'project_id');
@@ -288,6 +290,7 @@ const normalizeAuthFileEntry = (
 
   return {
     ...entry,
+    displayLabel: displayLabel || undefined,
     siwcBindSupported: entry.siwc_bind_supported === true,
     useSiwc: entry.use_siwc === true,
     siwcBound: entry.siwc_bound === true,
@@ -459,6 +462,7 @@ export const serializeOauthModelAliases = (
 
 const OAUTH_MODEL_ALIAS_ENDPOINT = '/config/oauth/model-alias';
 const OAUTH_EXCLUDED_MODELS_ENDPOINT = '/config/oauth/excluded-models';
+const OAUTH_EXTRA_MODELS_ENDPOINT = '/config/oauth/extra-models';
 
 const oauthMapWrites = new Map<string, Promise<void>>();
 
@@ -627,6 +631,27 @@ export const authFilesApi = {
     const blob = await authFilesApi.download(name);
     return blob.text();
   },
+
+  // OAuth extra models: IDs appended to a provider's built-in catalog.
+  async getOauthExtraModels(): Promise<Record<string, string[]>> {
+    const data = await getConfigValue<unknown>(OAUTH_EXTRA_MODELS_ENDPOINT, {});
+    const result: Record<string, string[]> = {};
+    if (!isRecord(data)) return result;
+    Object.entries(data).forEach(([provider, models]) => {
+      const key = normalizeOAuthProviderKey(provider);
+      if (!key || !Array.isArray(models)) return;
+      const list = models.map((m) => String(m ?? '').trim()).filter(Boolean);
+      if (list.length) result[key] = [...(result[key] ?? []), ...list];
+    });
+    return result;
+  },
+
+  saveOauthExtraModels: (provider: string, models: string[]) =>
+    updateOauthProviderMap(
+      OAUTH_EXTRA_MODELS_ENDPOINT,
+      provider,
+      models.length ? models : undefined
+    ),
 
   // OAuth excluded models
   async getOauthExcludedModels(): Promise<Record<string, string[]>> {

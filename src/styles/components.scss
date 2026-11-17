@@ -5,11 +5,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: $spacing-sm;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 34px;
   border: 1px solid transparent;
   border-radius: $radius-md;
-  padding: 10px 14px;
+  padding: 0 14px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   transition: all $transition-fast;
   background-color: var(--bg-secondary);
@@ -63,8 +68,35 @@
   }
 
   &.btn-sm {
-    padding: 8px 10px;
-    font-size: 14px;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  // Compact size for row and card actions (refresh, reset, copy).
+  &.btn-xs {
+    min-height: 24px;
+    gap: 4px;
+    padding: 0 8px;
+    border-radius: calc(#{$radius-md} - 2px);
+    font-size: 11.5px;
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .loading-spinner {
+      width: 11px;
+      height: 11px;
+    }
+  }
+
+  // Button wraps icon and label in one span; keep them spaced like the button itself.
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: inherit;
   }
 
   &:disabled {

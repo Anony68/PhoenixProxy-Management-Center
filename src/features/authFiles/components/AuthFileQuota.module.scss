@@ -61,12 +61,21 @@ button.quotaMessageAction {
 
 .quotaCardActions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 6px;
 }
 
+.quotaCheckedAt {
+  margin-right: auto;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .quotaResetCreditButton {
-  font-size: $quota-font-size;
   font-weight: 600;
   white-space: nowrap;
 

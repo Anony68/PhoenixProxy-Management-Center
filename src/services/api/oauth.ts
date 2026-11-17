@@ -9,7 +9,17 @@ import {
 } from '@/utils/providerKeys';
 
 export type BuiltInOAuthProvider =
-  'codex' | 'anthropic' | 'antigravity' | 'kimi' | 'kimi-ai' | 'xai' | 'devin' | 'meta';
+  | 'codex'
+  | 'anthropic'
+  | 'antigravity'
+  | 'kimi'
+  | 'kimi-ai'
+  | 'xai'
+  | 'devin'
+  | 'meta'
+  | 'cursor'
+  | 'chatgpt-web'
+  | 'gemini-web';
 
 export interface OAuthStartResponse {
   url: string;
@@ -17,6 +27,12 @@ export interface OAuthStartResponse {
   user_code?: string;
   flow?: string;
   expires_in?: number;
+}
+
+export interface OAuthImportResponse {
+  status: 'ok';
+  auth_id?: string;
+  'auth-file'?: string;
 }
 
 export interface OAuthCallbackResponse {
@@ -50,9 +66,11 @@ export const oauthApi = {
   startSiwcBind: (name: string, signal?: AbortSignal) =>
     apiClient.post<SiwcBindResponse>('/oauth/siwc/bind', { name }, signal ? { signal } : undefined),
 
-  startAuth: (provider: string, signal?: AbortSignal) => {
+  /** targetName re-logs in an existing credential (its auth file name) instead of adding one. */
+  startAuth: (provider: string, signal?: AbortSignal, targetName?: string) => {
     const providerKey = normalizeProviderForManagementPath(provider);
     const params: Record<string, string | boolean> = { provider: providerKey };
+    if (targetName) params.name = targetName;
     if (WEBUI_SUPPORTED.has(providerKey)) {
       params.is_webui = true;
     }
@@ -73,6 +91,10 @@ export const oauthApi = {
       params: { state },
       ...(signal ? { signal } : {}),
     }),
+
+  /** Imports a pasted Gemini Web cookie (Cookie header, bare __Secure-1PSID or JSON export). */
+  importGeminiWebCookie: (cookie: string) =>
+    apiClient.post<OAuthImportResponse>('/oauth/import?provider=gemini-web', { cookie }),
 
   submitCallback: (provider: string, redirectUrl: string, signal?: AbortSignal) => {
     const providerKey = normalizeProviderForManagementPath(provider);

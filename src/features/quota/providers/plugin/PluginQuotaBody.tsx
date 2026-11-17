@@ -12,18 +12,23 @@ const formatReset = (value: string | undefined): string => {
 const formatMetric = (metric: PluginQuotaMetric): string => {
   const value =
     metric.format === 'currency' && metric.currency
-      ? new Intl.NumberFormat(undefined, { style: 'currency', currency: metric.currency }).format(metric.value)
+      ? new Intl.NumberFormat(undefined, { style: 'currency', currency: metric.currency }).format(
+          metric.value
+        )
       : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(metric.value);
   return metric.unit ? `${value} ${metric.unit}` : value;
 };
 
 export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaState>) {
   const { t } = useTranslation();
-  const plan = quota.subscription?.tierName || quota.subscription?.plan || quota.subscription?.tierId;
+  const plan =
+    quota.subscription?.tierName || quota.subscription?.plan || quota.subscription?.tierId;
+  const summary = quota.summary ?? [];
+  const groups = quota.groups ?? [];
 
   return (
     <>
-      {(plan || quota.summary.length > 0) && (
+      {(plan || summary.length > 0) && (
         <div className={classes.codexPlan}>
           {plan && (
             <span className={classes.codexPlanItem}>
@@ -31,7 +36,7 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
               <span className={classes.codexPlanValue}>{plan}</span>
             </span>
           )}
-          {quota.summary.map((metric) => (
+          {summary.map((metric) => (
             <span key={metric.key} className={classes.codexPlanItem}>
               <span className={classes.codexPlanLabel}>{metric.label}</span>
               <span className={classes.codexPlanValue}>{formatMetric(metric)}</span>
@@ -39,15 +44,17 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
           ))}
         </div>
       )}
-      {!plan && quota.summary.length === 0 && quota.groups.length === 0 ? (
+      {!plan && summary.length === 0 && groups.length === 0 ? (
         <div className={classes.quotaMessage}>{t('plugin_quota.empty_data')}</div>
       ) : (
-        quota.groups.map((group) => (
+        groups.map((group) => (
           <div key={group.id} className={classes.antigravityQuotaGroup}>
             <div className={classes.antigravityQuotaGroupHeader}>
               <span className={classes.antigravityQuotaGroupTitle}>{group.label}</span>
               {group.description && (
-                <span className={classes.antigravityQuotaGroupDescription}>{group.description}</span>
+                <span className={classes.antigravityQuotaGroupDescription}>
+                  {group.description}
+                </span>
               )}
             </div>
             {group.buckets.map((bucket, index) => {

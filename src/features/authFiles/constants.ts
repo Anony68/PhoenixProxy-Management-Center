@@ -5,6 +5,10 @@ import iconCodex from '@/assets/icons/codex.svg';
 import iconMeta from '@/assets/icons/meta.svg';
 import iconDevin from '@/assets/icons/devin.svg';
 import iconDevinDark from '@/assets/icons/devin-dark.svg';
+import iconCursor from '@/assets/icons/cursor.svg';
+import iconCursorDark from '@/assets/icons/cursor-dark.svg';
+import iconOpenaiLight from '@/assets/icons/openai-light.svg';
+import iconOpenaiDark from '@/assets/icons/openai-dark.svg';
 import iconGemini from '@/assets/icons/gemini.svg';
 import iconGrok from '@/assets/icons/grok.svg';
 import iconGrokDark from '@/assets/icons/grok-dark.svg';
@@ -28,14 +32,7 @@ export type AuthFileModelItem = {
 export type AuthFileIconAsset = string | { light: string; dark: string };
 
 export type QuotaProviderType =
-  | 'antigravity'
-  | 'claude'
-  | 'codex'
-  | 'devin'
-  | 'kimi'
-  | 'meta'
-  | 'plugin'
-  | 'xai';
+  'antigravity' | 'claude' | 'codex' | 'devin' | 'kimi' | 'meta' | 'plugin' | 'xai';
 export type AuthFileQuotaFilter = string | null;
 export type OAuthConfigLoadError = 'loading' | 'unsupported' | 'load' | null;
 
@@ -58,6 +55,9 @@ export const OAUTH_PROVIDER_PRESETS = [
   'xai',
   'claude',
   'codex',
+  'cursor',
+  'chatgpt-web',
+  'gemini-web',
   'devin',
   'kimi',
 ];
@@ -91,7 +91,10 @@ export const AUTH_FILE_ICONS: Record<string, AuthFileIconAsset> = {
   codex: iconCodex,
   meta: iconMeta,
   devin: { light: iconDevin, dark: iconDevinDark },
+  cursor: { light: iconCursor, dark: iconCursorDark },
+  'chatgpt-web': { light: iconOpenaiLight, dark: iconOpenaiDark },
   gemini: iconGemini,
+  'gemini-web': iconGemini,
   xai: { light: iconGrok, dark: iconGrokDark },
   iflow: iconIflow,
   kimi: { light: iconKimiDark, dark: iconKimiLight },
@@ -129,6 +132,34 @@ export const getAuthFileStatusMessage = (file: AuthFileItem): string => {
   if (typeof raw === 'string') return raw.trim();
   if (raw == null) return '';
   return String(raw).trim();
+};
+
+const QUOTA_STATUS_PATTERN =
+  /exceeded_current_quota|insufficient_quota|quota[_ ]?exceeded|usage limit|resource_exhausted|rate[_ ]?limit/i;
+
+/**
+ * Readable form of a status_message: upstream JSON errors collapse to their message,
+ * and quota exhaustion becomes a short flag the card can translate.
+ */
+export const describeAuthFileStatusMessage = (raw: string): { text: string; quota: boolean } => {
+  const trimmed = raw.trim();
+  let text = trimmed;
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      const error = (parsed.error ?? parsed) as Record<string, unknown> | string;
+      const message =
+        typeof error === 'string'
+          ? error
+          : [error.message, error.type, error.code, parsed.message].find(
+              (value): value is string => typeof value === 'string' && value.trim() !== ''
+            );
+      if (message) text = message.trim();
+    } catch {
+      // Not JSON after all: keep the raw text.
+    }
+  }
+  return { text, quota: QUOTA_STATUS_PATTERN.test(trimmed) };
 };
 
 /** 这些 status_message 视为健康，不触发告警态。 */

@@ -128,13 +128,13 @@ function CooldownDetails({
           <div className={styles.actionRow}>
             <Button
               variant="secondary"
-              size="sm"
+              size="xs"
               onClick={onReset}
               loading={resetting}
               disabled={resetDisabled}
               title={t('auth_files.cooldown_reset_hint')}
             >
-              {!resetting && <IconRefreshCw size={14} />}
+              {!resetting && <IconRefreshCw size={12} />}
               {t('auth_files.cooldown_reset_button')}
             </Button>
           </div>

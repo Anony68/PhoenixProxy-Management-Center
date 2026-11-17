@@ -373,6 +373,16 @@
   }
 }
 
+.cookieInput {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: $font-mono;
+  font-size: 12px;
+  resize: vertical;
+}
+
 .feedbackError,
 .feedbackSuccess {
   margin: -2px 0 0;
@@ -456,7 +466,6 @@
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-secondary));
-    box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--text-primary) 45%, transparent);
   }
 
   .secondary:hover:not(:disabled) {
@@ -670,7 +679,6 @@
 @media (hover: hover) and (pointer: fine) {
   :global(.modal).sponsorDialog .primary:hover:not(:disabled) {
     background: #{$sponsor-blue-strong-hover};
-    box-shadow: 0 10px 22px -10px sponsor-tint(70%);
   }
 }
 

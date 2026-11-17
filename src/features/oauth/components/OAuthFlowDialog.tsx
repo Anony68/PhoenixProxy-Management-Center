@@ -1,7 +1,10 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
+import { oauthApi } from '@/services/api/oauth';
+import { getErrorMessage } from '@/utils/helpers';
+import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import type { ProviderFlowState } from '../hooks/useOAuthFlows';
 import { resolveFlowView, splitAuthUrl, type FlowView } from '../flowView';
 import { BrandGlyph } from './BrandGlyph';
@@ -94,6 +97,9 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
   const { t } = useTranslation();
   const { view, providerId, state, text, onStart } = props;
   const isDevin = providerId === 'devin';
+  // Server-side browser login (ChatGPT Web, Gemini Web): no link to open, only a sign-in step.
+  const isWebBrowser = providerId === 'chatgpt-web' || providerId === 'gemini-web';
+  const webKey = providerId.replace('-', '_');
 
   if (view !== 'flow') {
     return (
@@ -109,6 +115,7 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
             {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
           </button>
         </div>
+        {providerId === 'gemini-web' && <GeminiCookieImport />}
       </div>
     );
   }
@@ -123,11 +130,17 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
       )}
       {state.cancelError && (
         <div className={styles.alert} role="alert">
-          {t('auth_login.devin_oauth_cancel_error')} {state.cancelError}
+          {text('oauth_cancel_error')} {state.cancelError}
         </div>
       )}
       <ol className={styles.steps}>
-        <OpenStep {...props} />
+        {isWebBrowser ? (
+          <Step title={t(`auth_login.${webKey}_browser_step`)}>
+            <p className={styles.stepHint}>{t(`auth_login.${webKey}_browser_hint`)}</p>
+          </Step>
+        ) : (
+          <OpenStep {...props} />
+        )}
         {state.userCode && (
           <Step title={t('auth_login.step_enter_device_code')}>
             <div className={styles.codeRow}>
@@ -144,7 +157,79 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
         )}
         {props.supportsCallback && <CallbackStep {...props} />}
       </ol>
+      {providerId === 'gemini-web' && <GeminiCookieImport />}
     </div>
+  );
+}
+
+/** Alternative to browser login: paste Gemini cookies. The pasted value is never logged or echoed. */
+function GeminiCookieImport() {
+  const { t } = useTranslation();
+  const inputId = useId();
+  const [cookie, setCookie] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; message: string }>();
+
+  const submit = async () => {
+    if (!cookie.trim()) return;
+    setLoading(true);
+    setFeedback(undefined);
+    try {
+      const res = await oauthApi.importGeminiWebCookie(cookie.trim());
+      setCookie('');
+      setFeedback({
+        tone: 'success',
+        message: t('auth_login.gemini_web_cookie_success', { file: res['auth-file'] ?? '' }),
+      });
+      notifyAuthFilesChanged();
+    } catch (err: unknown) {
+      setFeedback({
+        tone: 'error',
+        message: `${t('auth_login.gemini_web_cookie_error')} ${getErrorMessage(err)}`,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form
+      className={styles.stack}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <label className={styles.stepTitle} htmlFor={inputId}>
+        {t('auth_login.gemini_web_cookie_label')}
+      </label>
+      <p className={styles.stepHint}>{t('auth_login.gemini_web_cookie_hint')}</p>
+      <textarea
+        id={inputId}
+        className={`input ${styles.cookieInput}`}
+        value={cookie}
+        onChange={(event) => setCookie(event.target.value)}
+        placeholder={t('auth_login.gemini_web_cookie_placeholder')}
+        disabled={loading}
+        rows={4}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <div>
+        <button type="submit" className={styles.secondary} disabled={loading || !cookie.trim()}>
+          {loading && <IconLoader2 size={14} className={styles.spinning} aria-hidden="true" />}
+          {t('auth_login.gemini_web_cookie_import')}
+        </button>
+      </div>
+      {feedback && (
+        <p
+          className={feedback.tone === 'error' ? styles.feedbackError : styles.feedbackSuccess}
+          role={feedback.tone === 'error' ? 'alert' : 'status'}
+        >
+          {feedback.message}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -305,7 +390,12 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
   const failed = state.status === 'error';
   const generating = !failed && !state.url;
   // Devin 会话在服务端可能仍挂着：必须先取消才能重开
-  const canCancel = isDevin && Boolean(state.state);
+  // ChatGPT/Gemini Web: cancelling closes the helper browser, which only matters while waiting.
+  const canCancel =
+    Boolean(state.state) &&
+    (isDevin ||
+      ((providerId === 'chatgpt-web' || providerId === 'gemini-web') &&
+        state.status === 'waiting'));
 
   return (
     <div className={styles.statusBar} data-tone={failed ? 'error' : 'waiting'}>
@@ -333,7 +423,7 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
           {state.cancelling && (
             <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
           )}
-          {t('auth_login.devin_oauth_cancel')}
+          {text('oauth_cancel')}
         </button>
       ) : failed ? (
         <button type="button" className={styles.ghost} onClick={onStart}>

@@ -1,4 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useReducer, useState } from 'react';
+import { PageDescription } from '@/components/common/PageDescription';
+import { useRevealGroup } from '@/hooks/motion';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
@@ -46,14 +48,16 @@ import { errorLogViewerReducer } from './model/errorLogViewer';
 import { shouldExitLogFullscreen } from './model/logFullscreen';
 import { useLogFilters } from './hooks/useLogFilters';
 import { isNearBottom, useLogScroller } from './hooks/useLogScroller';
+import { RequestsTab } from './RequestsTab';
 import styles from './LogsPage.module.scss';
 
 const INITIAL_DISPLAY_LINES = INITIAL_VISIBLE_LINES;
 
-type TabType = 'logs' | 'errors';
+type TabType = 'requests' | 'logs' | 'errors';
 
 export function LogsPage() {
   const { t } = useTranslation();
+  const headerRevealRef = useRevealGroup<HTMLElement>();
   const { showNotification } = useNotificationStore();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -61,7 +65,7 @@ export function LogsPage() {
   const config = useConfigStore((state) => state.config);
   const requestLogEnabled = config?.requestLog ?? false;
 
-  const [activeTab, setActiveTab] = useState<TabType>('logs');
+  const [activeTab, setActiveTab] = useState<TabType>('requests');
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [hideManagementLogs, setHideManagementLogs] = useLocalStorage(
@@ -147,7 +151,9 @@ export function LogsPage() {
     }
   };
 
-  useHeaderRefresh(() => (activeTab === 'errors' ? loadErrorLogs() : loadLogs(false)));
+  useHeaderRefresh(() =>
+    activeTab === 'errors' ? loadErrorLogs() : activeTab === 'logs' ? loadLogs(false) : undefined
+  );
 
   const downloadErrorLog = async (name: string) => {
     const session = requests.session.capture();
@@ -399,9 +405,23 @@ export function LogsPage() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>{t('logs.title')}</h1>
-        <div className={styles.tabBar} role="group" aria-label={t('logs.title')}>
+      <header className={styles.pageHeader} ref={headerRevealRef}>
+        <h1 className={styles.pageTitle} data-reveal>
+          {t('logs.title')}
+        </h1>
+        <PageDescription>{t('page_desc.logs')}</PageDescription>
+        <div className={styles.tabBar} data-reveal role="group" aria-label={t('logs.title')}>
+          <button
+            type="button"
+            className={`${styles.tabItem} ${activeTab === 'requests' ? styles.tabActive : ''}`}
+            aria-pressed={activeTab === 'requests'}
+            onClick={() => {
+              setFullscreenLogs(false);
+              setActiveTab('requests');
+            }}
+          >
+            {t('logs.requests_tab')}
+          </button>
           <button
             type="button"
             className={`${styles.tabItem} ${activeTab === 'logs' ? styles.tabActive : ''}`}
@@ -425,6 +445,7 @@ export function LogsPage() {
       </header>
 
       <div className={styles.content}>
+        {activeTab === 'requests' && <RequestsTab />}
         {activeTab === 'logs' && (
           <Card
             className={[styles.logCard, fullscreenLogs ? styles.logCardFullscreen : '']

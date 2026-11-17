@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRevealGroup } from '@/hooks/motion';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
@@ -51,6 +52,7 @@ const normalizeMappingEntries = (
 
 export function AuthFilesOAuthModelAliasEditPage() {
   const { t } = useTranslation();
+  const headerRevealRef = useRevealGroup<HTMLDivElement>();
   const navigate = useNavigate();
   const location = useLocation();
   const { showConfirmation, showNotification } = useNotificationStore();
@@ -429,13 +431,17 @@ export function AuthFilesOAuthModelAliasEditPage() {
         </Card>
       ) : (
         <>
-          <div className={styles.intro}>
+          <div className={styles.intro} ref={headerRevealRef}>
             <span className={styles.introIcon}>
               <IconNetwork size={22} aria-hidden="true" />
             </span>
             <div>
-              <h1 className={styles.introTitle}>{t('oauth_model_alias.title')}</h1>
-              <p className={styles.description}>{t('oauth_model_alias.editor_description')}</p>
+              <h1 className={styles.introTitle} data-reveal>
+                {t('oauth_model_alias.title')}
+              </h1>
+              <p className={styles.description} data-reveal>
+                {t('oauth_model_alias.editor_description')}
+              </p>
             </div>
           </div>
 

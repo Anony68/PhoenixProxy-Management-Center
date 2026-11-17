@@ -1,8 +1,9 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/Button';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRevealGroup } from '@/hooks/motion';
-import { useAuthStore, useThemeStore } from '@/stores';
+import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
 import iconVertex from '@/assets/icons/vertex.svg';
 import iconCodex from '@/assets/icons/codex.svg';
 import { KIMI_DISPLAY_NAME } from '@/features/providers/kimi';
@@ -114,13 +115,35 @@ export function OAuthPage() {
           ? t('auth_login.tile_error')
           : undefined;
 
-  const openProvider = (card: OAuthProviderCard) => {
+  // Auth file name being re-logged in (ChatGPT Web reuses that credential's browser profile).
+  const [reloginTarget, setReloginTarget] = useState<string | undefined>();
+  const openProvider = (card: OAuthProviderCard, target?: string) => {
     focusedRef.current = card.id;
+    setReloginTarget(target);
     setDialog({ kind: 'oauth', id: card.id });
     setDialogOpen(true);
     // 已有进行中/失败/刚成功的尝试 → 只是重新打开查看；否则立即开始登录
-    if (!flows.states[card.id]?.status) void flows.startAuth(card.id);
+    if (target || !flows.states[card.id]?.status) void flows.startAuth(card.id, target);
   };
+
+  // The auth file card links here with ?relogin=<auth file name>&provider=<chatgpt-web|gemini-web>.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const reloginParam = searchParams.get('relogin');
+  const [reloginProvider, setReloginProvider] = useState('chatgpt-web');
+  // In-app path to go back to after a successful re-login; only same-origin paths are accepted.
+  const [returnTo, setReturnTo] = useState<string | undefined>();
+  useEffect(() => {
+    if (!reloginParam) return;
+    const providerId = searchParams.get('provider') === 'gemini-web' ? 'gemini-web' : 'chatgpt-web';
+    setReloginProvider(providerId);
+    const card = providerCards.find((item) => item.id === providerId);
+    const back = searchParams.get('return') ?? '';
+    setReturnTo(back.startsWith('/') && !back.startsWith('//') ? back : undefined);
+    setSearchParams({}, { replace: true });
+    if (card) openProvider(card, reloginParam);
+    // Runs once per relogin link; openProvider is recreated every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloginParam]);
 
   const openVertex = () => {
     focusedRef.current = VERTEX_DIALOG_ID;
@@ -136,6 +159,21 @@ export function OAuthPage() {
   };
 
   const viewAuthFiles = () => navigate('/auth-files');
+
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const reloginStatus = flows.states[reloginProvider]?.status;
+  useEffect(() => {
+    if (!returnTo || !reloginTarget || reloginStatus !== 'success') return;
+    flows.dismissSuccess(reloginProvider);
+    setReturnTo(undefined);
+    showNotification(
+      t(`auth_login.${reloginProvider.replace('-', '_')}_oauth_status_success`),
+      'success'
+    );
+    navigate(returnTo);
+    // flows is recreated every render; this reacts only to the re-login result.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloginStatus, reloginProvider, returnTo, reloginTarget, navigate, showNotification, t]);
 
   const dialogCard =
     dialog?.kind === 'oauth' ? providerCards.find((card) => card.id === dialog.id) : undefined;
@@ -173,6 +211,7 @@ export function OAuthPage() {
       />
     );
   };
+  const chatgptWebCard = providerCards.find((card) => card.id === 'chatgpt-web');
   const waitingCount = Object.values(flows.states).filter(
     (state) => state.status === 'waiting'
   ).length;
@@ -183,6 +222,14 @@ export function OAuthPage() {
         providerCount={providerCount}
         waitingCount={waitingCount}
         addedCount={flows.addedCount}
+        actions={
+          chatgptWebCard && (
+            <Button size="sm" onClick={() => openProvider(chatgptWebCard)}>
+              <img src={iconOf(chatgptWebCard)} alt="" width={14} height={14} aria-hidden="true" />
+              {t('auth_login.chatgpt_web_add_button')}
+            </Button>
+          )
+        }
       />
 
       {/* 赞助商独占首行：一张品牌卡收拢两站入口，其余提供商在下方紧凑网格 */}
@@ -232,7 +279,7 @@ export function OAuthPage() {
           text={(suffix) => flows.providerText(dialogCard.id, suffix)}
           supportsCallback={supportsManualCallback(dialogCard)}
           sponsor={sponsorOf(dialogCard)}
-          onStart={() => void flows.startAuth(dialogCard.id)}
+          onStart={() => void flows.startAuth(dialogCard.id, reloginTarget)}
           onCancel={() => void flows.cancelAuth(dialogCard.id)}
           onCallbackChange={(value) => flows.setCallbackInput(dialogCard.id, value)}
           onCallbackSubmit={() => void flows.submitCallback(dialogCard.id)}

@@ -45,7 +45,7 @@ export interface ModelMappingDiagramProps {
 }
 
 const PROVIDER_COLORS = [
-  '#8b8680',
+  '#d97706',
   '#10b981',
   '#f59e0b',
   '#c65746',

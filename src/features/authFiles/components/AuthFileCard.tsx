@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +10,7 @@ import {
   IconDownload,
   IconInfo,
   IconModelCluster,
+  IconKey,
   IconRefreshCw,
   IconSettings,
   IconTrash2,
@@ -19,6 +21,7 @@ import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
 import { formatDateTimeValue, formatFileSize } from '@/utils/format';
 import {
   formatModified,
+  describeAuthFileStatusMessage,
   getAuthFileStatusMessage,
   hasAuthFileStatusWarning,
   getTypeColor,
@@ -29,10 +32,12 @@ import {
   type AuthFileQuotaFilter,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
-import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
+import { deriveAuthFileIdentity, shortAuthFileName } from '@/features/authFiles/identity';
 import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import { AuthFileQuotaSection } from '@/features/authFiles/components/AuthFileQuotaSection';
+import { ServerOnlyQuotaSection } from '@/features/authFiles/components/ServerOnlyQuotaSection';
+import { useServerQuotaStore } from '@/stores/useServerQuotaStore';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
 import { SiwcStatusBadge } from '@/features/oauth/components/SiwcStatusBadge';
@@ -96,8 +101,18 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const typeLabel = getTypeLabel(t, providerKey);
   const typeColor = getTypeColor(providerKey, resolvedTheme);
 
+  const navigate = useNavigate();
+  const location = useLocation();
   const quotaType = resolveAuthFileQuotaType(file, quotaFilterType);
   const showQuotaLayout = Boolean(quotaType) && !isRuntimeOnly && !compact;
+  // The backend polls some providers (e.g. Cursor) that have no browser quota adapter.
+  const loadServerQuota = useServerQuotaStore((state) => state.load);
+  const serverPolled = useServerQuotaStore((state) => state.providers.includes(providerKey));
+  const plan = useServerQuotaStore((state) => state.byName[file.name]?.plan);
+  useEffect(() => {
+    void loadServerQuota();
+  }, [loadServerQuota]);
+  const showServerOnlyQuota = !quotaType && serverPolled && !isRuntimeOnly && !compact;
 
   const successCount = file.successCount ?? 0;
   const failureCount = file.failureCount ?? 0;
@@ -109,12 +124,25 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
   const rawStatusMessage = getAuthFileStatusMessage(file);
   const hasStatusWarning = hasAuthFileStatusWarning(file);
+  const statusInfo = describeAuthFileStatusMessage(rawStatusMessage);
+  const statusText = statusInfo.quota ? t('auth_files.status_quota_exhausted') : statusInfo.text;
 
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
   const noteValue = typeof file.note === 'string' ? file.note.trim() : '';
   // Lead with account identity and use the file name as secondary text.
-  const identity = deriveAuthFileIdentity(file);
+  const derivedIdentity = deriveAuthFileIdentity(file);
+  const identity =
+    derivedIdentity.kind === 'fileName'
+      ? {
+          ...derivedIdentity,
+          primary: shortAuthFileName(derivedIdentity.primary, [
+            typeLabel,
+            providerKey,
+            file.type ?? '',
+          ]),
+        }
+      : derivedIdentity;
   const siwcExpires = file.siwcExpiresAt
     ? formatDateTimeValue(file.siwcExpiresAt, i18n.language)
     : '';
@@ -158,9 +186,14 @@ export function AuthFileCard(props: AuthFileCardProps) {
           >
             {typeLabel}
           </span>
+          {plan && (
+            <span className={styles.planBadge} title={t('auth_files.plan_badge_title')}>
+              {plan}
+            </span>
+          )}
           <span
             className={`${styles.account} ${identity.kind === 'fileName' ? styles.accountMono : ''}`}
-            title={identity.primary}
+            title={identity.kind === 'fileName' ? identity.fullName : identity.primary}
           >
             {identity.primary}
           </span>
@@ -185,7 +218,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
       {rawStatusMessage && hasStatusWarning && (
         <div className={styles.warning} title={rawStatusMessage}>
           <IconInfo className={styles.warningIcon} size={14} />
-          <span>{rawStatusMessage}</span>
+          <span>{statusText}</span>
         </div>
       )}
 
@@ -265,6 +298,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
       {showQuotaLayout && quotaType && (
         <AuthFileQuotaSection file={file} quotaType={quotaType} disableControls={disableControls} />
       )}
+      {showServerOnlyQuota && (
+        <ServerOnlyQuotaSection file={file} disableControls={disableControls} />
+      )}
 
       <footer className={styles.actions}>
         <div className={styles.actionsMain}>
@@ -282,6 +318,23 @@ export function AuthFileCard(props: AuthFileCardProps) {
           )}
           {!isRuntimeOnly && (
             <div className={styles.utilityActions}>
+              {(providerKey === 'chatgpt-web' || providerKey === 'gemini-web') && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    navigate(
+                      `/oauth?relogin=${encodeURIComponent(file.name)}&provider=${providerKey}&return=${encodeURIComponent(location.pathname + location.search)}`
+                    )
+                  }
+                  className={styles.iconButton}
+                  title={t(`auth_login.${providerKey.replace('-', '_')}_relogin`)}
+                  aria-label={t(`auth_login.${providerKey.replace('-', '_')}_relogin`)}
+                  disabled={disableControls}
+                >
+                  <IconKey size={15} />
+                </Button>
+              )}
               {showManualRefreshButton && (
                 <Button
                   variant="secondary"

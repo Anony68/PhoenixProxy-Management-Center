@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { PageMeta } from '@/components/common/PageMeta';
+import { useRevealGroup } from '@/hooks/motion';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -63,6 +65,7 @@ const hasRestartRequiredError = (error: unknown) =>
 
 export function PluginsPage() {
   const { t } = useTranslation();
+  const headerRevealRef = useRevealGroup<HTMLDivElement>();
   const navigate = useNavigate();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -72,6 +75,7 @@ export function PluginsPage() {
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
 
   const [data, setData] = useState<PluginListResponse | null>(null);
+  const enabledPluginCount = (data?.plugins ?? []).filter((plugin) => plugin.enabled).length;
   const [storeLogos, setStoreLogos] = useState<{
     apiBase: string;
     managementKey: string;
@@ -487,9 +491,24 @@ export function PluginsPage() {
   return (
     <div className={styles.page}>
       {/* ── Page Header ── */}
-      <div className={styles.pageHeader}>
-        <h1 className={styles.title}>{t('plugin_management.title')}</h1>
-        <p className={styles.description}>{t('plugin_management.description')}</p>
+      <div className={styles.pageHeader} ref={headerRevealRef}>
+        <h1 className={styles.title} data-reveal>
+          {t('plugin_management.title')}
+        </h1>
+        <p className={styles.description} data-reveal>
+          {t('plugin_management.description')}
+        </p>
+        {data ? (
+          <PageMeta
+            items={[
+              { text: t('plugin_management.meta_total', { count: data.plugins.length }) },
+              {
+                text: t('auth_files.meta_active', { count: enabledPluginCount }),
+                tone: enabledPluginCount > 0 ? 'active' : 'muted',
+              },
+            ]}
+          />
+        ) : null}
       </div>
 
       {/* ── Alerts ── */}

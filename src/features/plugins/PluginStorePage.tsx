@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRevealGroup } from '@/hooks/motion';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -461,6 +462,7 @@ function PluginInstallOptionsModal({
 
 export function PluginStorePage() {
   const { t } = useTranslation();
+  const headerRevealRef = useRevealGroup<HTMLDivElement>();
   const navigate = useNavigate();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -986,9 +988,13 @@ export function PluginStorePage() {
   return (
     <div className={styles.page}>
       {/* ── Page Header ── */}
-      <div className={styles.pageHeader}>
-        <h1 className={styles.title}>{t('plugin_store.title')}</h1>
-        <p className={styles.description}>{t('plugin_store.description')}</p>
+      <div className={styles.pageHeader} ref={headerRevealRef}>
+        <h1 className={styles.title} data-reveal>
+          {t('plugin_store.title')}
+        </h1>
+        <p className={styles.description} data-reveal>
+          {t('plugin_store.description')}
+        </p>
       </div>
 
       {/* ── Security Banner ── */}

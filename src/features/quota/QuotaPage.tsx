@@ -26,6 +26,7 @@ import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaTimeline } from './components/QuotaTimeline';
+import { QuotaHistoryPanel } from './components/QuotaHistoryPanel';
 import {
   CARD_ENTRANCE_BUDGET_MS,
   QUOTA_PAGE_SIZE,
@@ -299,6 +300,39 @@ export function QuotaPage() {
     loadQuota
   );
 
+  // Fetch quota for visible credentials that have never loaded, so opening the page
+  // or changing tab/page shows numbers without pressing refresh. Each key is tried
+  // once per session so an erroring credential does not loop.
+  const autoLoadedRef = useRef(new Set<string>());
+  useEffect(() => {
+    autoLoadedRef.current.clear();
+  }, [sessionGeneration]);
+  useEffect(() => {
+    if (disableControls || loading || batchLoading || error) return;
+    if (filesGeneration !== sessionGeneration) return;
+    const targets = pageItems.filter((entry) => {
+      const key = `${entry.type}:${getQuotaCacheKey(entry.file)}`;
+      if (entry.file.disabled || autoLoadedRef.current.has(key)) return false;
+      const status = getQuota(entry)?.status;
+      return status === undefined || status === 'idle';
+    });
+    if (targets.length === 0) return;
+    targets.forEach((entry) =>
+      autoLoadedRef.current.add(`${entry.type}:${getQuotaCacheKey(entry.file)}`)
+    );
+    void loadQuota(targets);
+  }, [
+    batchLoading,
+    disableControls,
+    error,
+    filesGeneration,
+    getQuota,
+    loadQuota,
+    loading,
+    pageItems,
+    sessionGeneration,
+  ]);
+
   const canUseActions = !disableControls && !loading && filesGeneration === sessionGeneration;
 
   /* ---------- 首屏卡片一次性级联入场 ----------
@@ -477,6 +511,8 @@ export function QuotaPage() {
           displayNameFor={displayNameFor}
           resolvedTheme={resolvedTheme}
         />
+
+        <QuotaHistoryPanel entries={pageItems} quotaFor={getQuota} />
       </section>
     </div>
   );

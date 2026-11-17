@@ -103,7 +103,12 @@ export function PageTransition({
   useLayoutEffect(() => {
     if (isAnimating) return;
     if (location.key === currentLayerKey) return;
-    if (currentLayerPathname === location.pathname) return;
+    // Same route with different search params is still a new view (e.g. hub modes).
+    if (
+      currentLayerPathname === location.pathname &&
+      currentLayer?.location.search === location.search
+    )
+      return;
     const scrollContainer = resolveScrollContainer();
     const exitScrollOffset = scrollContainer?.scrollTop ?? 0;
     exitScrollOffsetRef.current = exitScrollOffset;

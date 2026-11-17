@@ -46,7 +46,7 @@ const resolveUpdater = <T>(updater: QuotaUpdater<T>, prev: T): T => {
   return updater;
 };
 
-export const useQuotaStore = create<QuotaStoreState>((set) => ({
+export const useQuotaStore = create<QuotaStoreState>()((set) => ({
   cacheGeneration: 0,
   fileGenerations: {},
   antigravityQuota: {},
@@ -58,9 +58,7 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
   pluginQuota: {},
   xaiQuota: {},
   setAntigravityQuota: (updater) =>
-    set((state) => ({
-      antigravityQuota: resolveUpdater(updater, state.antigravityQuota),
-    })),
+    set((state) => ({ antigravityQuota: resolveUpdater(updater, state.antigravityQuota) })),
   setClaudeQuota: (updater) =>
     set((state) => {
       const next = resolveUpdater(updater, state.claudeQuota);
@@ -92,27 +90,16 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
       return { claudeQuota: retained };
     }),
   setCodexQuota: (updater) =>
-    set((state) => ({
-      codexQuota: resolveUpdater(updater, state.codexQuota),
-    })),
+    set((state) => ({ codexQuota: resolveUpdater(updater, state.codexQuota) })),
   setDevinQuota: (updater) =>
-    set((state) => ({
-      devinQuota: resolveUpdater(updater, state.devinQuota),
-    })),
+    set((state) => ({ devinQuota: resolveUpdater(updater, state.devinQuota) })),
   setKimiQuota: (updater) =>
-    set((state) => ({
-      kimiQuota: resolveUpdater(updater, state.kimiQuota),
-    })),
+    set((state) => ({ kimiQuota: resolveUpdater(updater, state.kimiQuota) })),
   setMetaQuota: (updater) =>
     set((state) => ({ metaQuota: resolveUpdater(updater, state.metaQuota) })),
   setPluginQuota: (updater) =>
-    set((state) => ({
-      pluginQuota: resolveUpdater(updater, state.pluginQuota),
-    })),
-  setXaiQuota: (updater) =>
-    set((state) => ({
-      xaiQuota: resolveUpdater(updater, state.xaiQuota),
-    })),
+    set((state) => ({ pluginQuota: resolveUpdater(updater, state.pluginQuota) })),
+  setXaiQuota: (updater) => set((state) => ({ xaiQuota: resolveUpdater(updater, state.xaiQuota) })),
   clearQuotaCache: (names) =>
     set((state) => {
       if (names) {

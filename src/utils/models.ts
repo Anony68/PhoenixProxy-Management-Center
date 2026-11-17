@@ -13,6 +13,7 @@ export interface ModelInfo {
 
 const MODEL_CATEGORIES = [
   { id: 'devin', label: 'Devin', patterns: [] },
+  { id: 'cursor', label: 'Cursor', patterns: [] },
   { id: 'meta', label: 'Muse', patterns: [/\bmuse(?:[-/\s]|$)/i] },
   {
     id: 'gpt',
@@ -117,7 +118,8 @@ export function classifyModels(
     const name = (model?.name || '').toString();
     const alias = (model?.alias || '').toString();
     const haystack = `${name} ${alias}`.toLowerCase();
-    const matchedId = /^devin\//i.test(name) ? 'devin' : matchCategory(haystack);
+    const prefixed = /^(devin|cursor)\//i.exec(name)?.[1]?.toLowerCase();
+    const matchedId = prefixed ?? matchCategory(haystack);
     const target = matchedId ? groups.find((group) => group.id === matchedId) : null;
 
     if (target) {

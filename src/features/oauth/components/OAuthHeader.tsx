@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './OAuthHeader.module.scss';
 
@@ -5,20 +6,34 @@ export interface OAuthHeaderProps {
   providerCount: number;
   waitingCount: number;
   addedCount: number;
+  /** Optional shortcut buttons shown on the right of the title row. */
+  actions?: ReactNode;
 }
 
 /**
  * 标题领衔 + ▍mono 遥测 meta 行（与凭证库/额度页同语汇，无 eyebrow、无页头按钮）。
  * meta 语义：等待授权数是「进行中」（墨色 + 呼吸点），本次新增是「活数据」（绿）。
  */
-export function OAuthHeader({ providerCount, waitingCount, addedCount }: OAuthHeaderProps) {
+export function OAuthHeader({
+  providerCount,
+  waitingCount,
+  addedCount,
+  actions,
+}: OAuthHeaderProps) {
   const { t } = useTranslation();
 
   return (
     <header className={styles.header}>
-      <h1 className={styles.title} data-reveal>
-        {t('nav.oauth', { defaultValue: 'OAuth' })}
-      </h1>
+      <div className={styles.titleRow}>
+        <h1 className={styles.title} data-reveal>
+          {t('nav.oauth', { defaultValue: 'OAuth' })}
+        </h1>
+        {actions && (
+          <div className={styles.actions} data-reveal>
+            {actions}
+          </div>
+        )}
+      </div>
       <p className={styles.meta} data-reveal>
         <span>{t('auth_login.meta_providers', { count: providerCount })}</span>
         {waitingCount > 0 && (

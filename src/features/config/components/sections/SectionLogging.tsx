@@ -38,6 +38,14 @@ export function SectionLogging({
           onChange={(commercialMode) => onChange({ commercialMode })}
         />
         <LoggingToFileToggle {...fieldProps} />
+        <ToggleSetting
+          fieldId="requestLog"
+          label={t('config_management.visual.sections.system.request_log')}
+          description={t('config_management.visual.sections.system.request_log_desc')}
+          checked={values.requestLog}
+          disabled={disabled}
+          onChange={(requestLog) => onChange({ requestLog })}
+        />
       </SettingList>
 
       <SettingList>
@@ -51,6 +59,17 @@ export function SectionLogging({
           onChange={(logsMaxTotalSizeMb) => onChange({ logsMaxTotalSizeMb })}
           disabled={disabled}
           error={getValidationMessage(t, validationErrors?.logsMaxTotalSizeMb)}
+        />
+        <TextSetting
+          fieldId="logsMaxAgeHours"
+          size="sm"
+          label={t('config_management.visual.sections.system.logs_max_age_hours')}
+          type="number"
+          placeholder="0"
+          value={values.logsMaxAgeHours}
+          onChange={(logsMaxAgeHours) => onChange({ logsMaxAgeHours })}
+          disabled={disabled}
+          error={getValidationMessage(t, validationErrors?.logsMaxAgeHours)}
         />
         <TextSetting
           fieldId="errorLogsMaxFiles"

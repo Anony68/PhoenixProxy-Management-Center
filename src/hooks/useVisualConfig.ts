@@ -193,6 +193,7 @@ export function getVisualConfigValidationErrors(
     port: getPortError(values.port),
     errorLogsMaxFiles: getNonNegativeIntegerError(values.errorLogsMaxFiles),
     logsMaxTotalSizeMb: getNonNegativeIntegerError(values.logsMaxTotalSizeMb),
+    logsMaxAgeHours: getNonNegativeIntegerError(values.logsMaxAgeHours),
     redisUsageQueueRetentionSeconds: getRedisRetentionError(values.redisUsageQueueRetentionSeconds),
     requestRetry: getNonNegativeIntegerError(values.requestRetry),
     maxRetryCredentials: getIntegerError(values.maxRetryCredentials),
@@ -1243,7 +1244,9 @@ function getNextDirtyFields(
       'debug',
       'commercialMode',
       'loggingToFile',
+      'requestLog',
       'logsMaxTotalSizeMb',
+      'logsMaxAgeHours',
       'proxyUrl',
       'forceModelPrefix',
       'requestRetry',
@@ -1462,7 +1465,9 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
     debug: Boolean(v8ObservabilityLogs?.['debug']),
     commercialMode: Boolean(v8Server?.['commercial-mode']),
     loggingToFile: Boolean(v8ObservabilityLogs?.['logging-to-file']),
+    requestLog: Boolean(v8ObservabilityLogs?.['request-log']),
     logsMaxTotalSizeMb: String(v8ObservabilityLogs?.['logs-max-total-size-mb'] ?? ''),
+    logsMaxAgeHours: String(v8ObservabilityLogs?.['logs-max-age-hours'] ?? ''),
     errorLogsMaxFiles: String(v8ObservabilityLogs?.['error-logs-max-files'] ?? ''),
     usageStatisticsEnabled: Boolean(v8ObservabilityUsage?.['usage-statistics-enabled']),
     redisUsageQueueRetentionSeconds: String(
@@ -1769,11 +1774,21 @@ export function useVisualConfig() {
         if (dirtyFields.has('loggingToFile')) {
           setBooleanInDoc(doc, ['observability', 'logs', 'logging-to-file'], values.loggingToFile);
         }
+        if (dirtyFields.has('requestLog')) {
+          setBooleanInDoc(doc, ['observability', 'logs', 'request-log'], values.requestLog);
+        }
         if (dirtyFields.has('logsMaxTotalSizeMb')) {
           setIntFromStringInDoc(
             doc,
             ['observability', 'logs', 'logs-max-total-size-mb'],
             values.logsMaxTotalSizeMb
+          );
+        }
+        if (dirtyFields.has('logsMaxAgeHours')) {
+          setIntFromStringInDoc(
+            doc,
+            ['observability', 'logs', 'logs-max-age-hours'],
+            values.logsMaxAgeHours
           );
         }
         if (dirtyFields.has('errorLogsMaxFiles')) {

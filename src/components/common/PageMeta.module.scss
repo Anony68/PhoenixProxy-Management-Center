@@ -1,0 +1,46 @@
+@use '../../styles/mixins' as *;
+
+/* Same telemetry line as VaultHeader `.meta` on the AI Providers page. */
+.meta {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-family: $font-mono;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+
+  &::before {
+    content: '▍';
+    color: var(--viz-success);
+    font-size: 13px;
+    line-height: 1;
+    align-self: center;
+    margin-right: 1px;
+  }
+}
+
+.dot {
+  color: var(--text-quaternary);
+  user-select: none;
+}
+
+.total {
+  color: var(--text-secondary);
+}
+
+.active {
+  color: var(--viz-success);
+}
+
+.muted {
+  color: var(--text-tertiary);
+}
+
+.problem {
+  color: var(--viz-failure);
+}

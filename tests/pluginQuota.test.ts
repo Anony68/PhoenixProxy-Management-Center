@@ -257,6 +257,18 @@ describe('generic plugin quota', () => {
     }
   });
 
+  test('tolerates null list fields from legacy quota state', () => {
+    const quota = {
+      status: 'success',
+      subscription: null,
+      summary: null,
+      groups: null,
+    } as unknown as PluginQuotaState;
+
+    expect(() => renderQuota(quota)).not.toThrow();
+    expect(renderQuota(quota)).toContain(i18n.t('plugin_quota.empty_data'));
+  });
+
   test('uses readable bucket labels without changing their distinct cache IDs', async () => {
     const post = spyOn(apiClient, 'post').mockResolvedValue({
       groups: [

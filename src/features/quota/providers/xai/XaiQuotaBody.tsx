@@ -78,6 +78,7 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
   }
 
   const planValueClass = planValueClassForTier(resolveXaiCardTier(billing), classes);
+  const productUsage = billing.productUsage ?? [];
 
   if (billing.mode === 'paid-health') {
     return (
@@ -130,7 +131,7 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
   );
   const hasWeeklyData =
     billing.periodType === 'weekly' &&
-    (weeklyUsed !== null || Boolean(billing.periodEnd) || billing.productUsage.length > 0);
+    (weeklyUsed !== null || Boolean(billing.periodEnd) || productUsage.length > 0);
   const hasMonthlyData =
     (billing.monthlyLimitCents !== null ||
       billing.usedCents !== null ||
@@ -206,10 +207,10 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
           )}
         </div>
       )}
-      {billing.productUsage.length > 0 && (
+      {productUsage.length > 0 && (
         <div className={classes.quotaMessage}>
           <div>{t('xai_quota.usage_breakdown')}</div>
-          {billing.productUsage.map((item) => (
+          {productUsage.map((item) => (
             <div key={`product-${item.product}`}>
               {t('xai_quota.product_usage', { product: item.product })}
               {': '}

@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { PageDescription } from '@/components/common/PageDescription';
+import { useRevealGroup } from '@/hooks/motion';
 import { IconLoader2, IconPlus, IconRefreshCw } from '@/components/ui/icons';
 import styles from './ProviderHeaderCard.module.scss';
 
@@ -34,15 +36,19 @@ export function ProviderHeaderCard({
   onNew,
 }: ProviderHeaderCardProps) {
   const { t } = useTranslation();
+  const headerRevealRef = useRevealGroup<HTMLElement>();
   const cardClassName = [styles.card, variant === 'quickStart' ? styles.quickStartCard : '']
     .filter(Boolean)
     .join(' ');
 
   return (
-    <section className={cardClassName}>
+    <section className={cardClassName} ref={headerRevealRef}>
       <div className={styles.row}>
         <div className={styles.titleArea}>
-          <h1 className={styles.title}>{title ?? t('providersPage.header.title')}</h1>
+          <h1 className={styles.title} data-reveal>
+            {title ?? t('providersPage.header.title')}
+          </h1>
+          <PageDescription>{t('page_desc.ai_providers')}</PageDescription>
         </div>
         <div className={styles.actions}>
           <button

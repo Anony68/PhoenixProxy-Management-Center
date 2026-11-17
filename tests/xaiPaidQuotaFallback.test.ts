@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { TFunction } from 'i18next';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { XAI_CONFIG } from '@/features/quota/providers/xai/data';
+import { XaiQuotaBody } from '@/features/quota/providers/xai/XaiQuotaBody';
+import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import type { XaiQuotaState } from '@/types';
 import { apiCallApi, type ApiCallRequest, type ApiCallResult } from '@/services/api';
 import {
   XAI_API_CHAT_URL,
   XAI_API_ME_URL,
   XAI_BILLING_MONTHLY_URL,
   XAI_BILLING_WEEKLY_URL,
+  buildXaiBillingSummary,
   isPaidXaiAuthFile,
 } from '@/utils/quota';
 
@@ -55,6 +61,22 @@ describe('xAI paid OAuth quota fallback', () => {
     expect(isPaidXaiAuthFile({ name: 'free-default.json', base_url: 'https://api.x.ai/v1' })).toBe(
       false
     );
+  });
+
+  test('tolerates null product usage from legacy quota state', () => {
+    const billing = buildXaiBillingSummary({ monthlyLimit: 100 });
+    const quota = {
+      status: 'success',
+      billing: { ...billing, productUsage: null },
+    } as unknown as XaiQuotaState;
+    const classes = bindQuotaClasses(
+      Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
+      'test'
+    );
+
+    expect(() =>
+      renderToStaticMarkup(createElement(XaiQuotaBody, { quota, classes }))
+    ).not.toThrow();
   });
 
   test('skips free billing endpoints for a recognized paid list entry', async () => {

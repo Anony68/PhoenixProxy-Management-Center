@@ -16,6 +16,11 @@ import iconGrok from '@/assets/icons/grok.svg';
 import iconGrokDark from '@/assets/icons/grok-dark.svg';
 import iconDevin from '@/assets/icons/devin.svg';
 import iconDevinDark from '@/assets/icons/devin-dark.svg';
+import iconCursor from '@/assets/icons/cursor.svg';
+import iconCursorDark from '@/assets/icons/cursor-dark.svg';
+import iconOpenaiLight from '@/assets/icons/openai-light.svg';
+import iconOpenaiDark from '@/assets/icons/openai-dark.svg';
+import iconGemini from '@/assets/icons/gemini.svg';
 
 export type ThemedIcon = string | { light: string; dark: string };
 
@@ -118,6 +123,32 @@ export const OAUTH_PROVIDERS: BuiltInOAuthProviderCard[] = [
     titleKey: 'auth_login.xai_oauth_title',
     icon: { light: iconGrok, dark: iconGrokDark },
     flow: 'browser',
+  },
+  {
+    kind: 'builtin',
+    id: 'cursor',
+    label: 'Cursor',
+    titleKey: 'auth_login.cursor_oauth_title',
+    icon: { light: iconCursor, dark: iconCursorDark },
+    flow: 'device',
+  },
+  {
+    kind: 'builtin',
+    id: 'chatgpt-web',
+    label: 'ChatGPT Web',
+    titleKey: 'auth_login.chatgpt_web_oauth_title',
+    icon: { light: iconOpenaiLight, dark: iconOpenaiDark },
+    flow: 'device',
+    domain: 'chatgpt.com',
+  },
+  {
+    kind: 'builtin',
+    id: 'gemini-web',
+    label: 'Gemini Web',
+    titleKey: 'auth_login.gemini_web_oauth_title',
+    icon: iconGemini,
+    flow: 'device',
+    domain: 'gemini.google.com',
   },
   {
     kind: 'builtin',

@@ -22,6 +22,7 @@ import {
   IconSidebarConfig,
   IconSidebarDashboard,
   IconSidebarLogs,
+  IconSidebarAnalytics,
   IconSidebarOauth,
   IconSidebarPlugins,
   IconSidebarProviders,
@@ -48,7 +49,7 @@ import {
   resolvePluginAssetURL,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
-import { APIKEY_FUN_DISPLAY_NAME, hasApiKeyFunConfig } from '@/features/providers/sponsor';
+import { isQuickStartComplete } from '@/features/quickStart/checklist';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
@@ -67,6 +68,7 @@ const sidebarIcons: Record<string, ReactNode> = {
   pluginStore: <IconSidebarStore size={18} />,
   config: <IconSidebarConfig size={18} />,
   logs: <IconSidebarLogs size={18} />,
+  analytics: <IconSidebarAnalytics size={18} />,
   system: <IconSidebarSystem size={18} />,
 };
 
@@ -352,7 +354,7 @@ export function MainLayout() {
   const themeMenuRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
 
-  const fullBrandName = 'CLI Proxy API Management Center';
+  const fullBrandName = 'PhoenixProxy Management Center';
   const abbrBrandName = t('title.abbr');
   const arrivingFromLogin = useLoginTransitionStore((state) => state.phase === 'revealing');
   const isLogsPage = location.pathname.startsWith('/logs');
@@ -587,11 +589,14 @@ export function MainLayout() {
       })
     : [];
 
-  const isApiKeyFunConfigured = hasApiKeyFunConfig(config);
+  const quickStartComplete = isQuickStartComplete({
+    hasManagementAccess: connectionStatus === 'connected',
+    hasProviderCredential: (authFilesCount ?? 0) > 0,
+    hasClientApiKey: (config?.apiKeys?.length ?? 0) > 0,
+  });
   const quickStartNavItem: SidebarNavLinkItem = {
     path: '/quick-start',
-    label: isApiKeyFunConfigured ? APIKEY_FUN_DISPLAY_NAME : undefined,
-    labelKey: isApiKeyFunConfigured ? undefined : 'nav.quick_start',
+    labelKey: 'nav.quick_start',
     metaKey: 'nav_meta.quick_start',
     icon: sidebarIcons.quickStart,
   };
@@ -607,7 +612,7 @@ export function MainLayout() {
           metaKey: 'nav_meta.dashboard',
           icon: sidebarIcons.dashboard,
         },
-        ...(!isApiKeyFunConfigured ? [quickStartNavItem] : []),
+        ...(!quickStartComplete ? [quickStartNavItem] : []),
       ],
     },
     {
@@ -618,24 +623,12 @@ export function MainLayout() {
           path: '/ai-providers',
           labelKey: 'nav.ai_providers',
           metaKey: 'nav_meta.ai_providers',
-          icon: sidebarIcons.aiProviders,
-        },
-        {
-          path: '/auth-files',
-          labelKey: 'nav.auth_files',
-          metaKey: 'nav_meta.auth_files',
           badge: authFilesCount ?? undefined,
           badgeLabel:
             typeof authFilesCount === 'number'
               ? t('sidebar.auth_files_count', { count: authFilesCount })
               : undefined,
-          icon: sidebarIcons.authFiles,
-        },
-        {
-          path: '/oauth',
-          labelKey: 'nav.oauth',
-          metaKey: 'nav_meta.oauth',
-          icon: sidebarIcons.oauth,
+          icon: sidebarIcons.aiProviders,
         },
         {
           path: '/routing',
@@ -643,13 +636,24 @@ export function MainLayout() {
           metaKey: 'nav_meta.routing',
           icon: sidebarIcons.routing,
         },
-        ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
+        {
+          path: '/api-keys',
+          labelKey: 'nav.api_manager',
+          metaKey: 'nav_meta.api_manager',
+          icon: sidebarIcons.routing,
+        },
       ],
     },
     {
       id: 'observe',
       labelKey: 'nav_groups.observe',
       items: [
+        {
+          path: '/analytics',
+          labelKey: 'nav.analytics',
+          metaKey: 'nav_meta.analytics',
+          icon: sidebarIcons.analytics,
+        },
         {
           path: '/quota',
           labelKey: 'nav.quota_management',
@@ -1162,7 +1166,7 @@ export function MainLayout() {
         >
           <div className="sidebar-header">
             <div className="sidebar-brand" title={fullBrandName}>
-              <img src={INLINE_LOGO_JPEG} alt="CPAMC logo" className="sidebar-brand-logo" />
+              <img src={INLINE_LOGO_JPEG} alt="PhoenixProxy logo" className="sidebar-brand-logo" />
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">
                   <span className="sidebar-brand-title">{abbrBrandName}</span>

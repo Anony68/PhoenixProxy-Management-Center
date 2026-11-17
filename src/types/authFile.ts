@@ -12,6 +12,9 @@ export type AuthFileType =
   | 'claude'
   | 'codex'
   | 'devin'
+  | 'cursor'
+  | 'chatgpt-web'
+  | 'gemini-web'
   | 'meta'
   | 'antigravity'
   | 'xai'
@@ -72,6 +75,8 @@ export interface AuthFileItem {
   priority?: number;
   weight?: number;
   note?: string;
+  /** User-set display name (file field "label"); shown instead of email / file name. */
+  displayLabel?: string;
   success?: unknown;
   failed?: unknown;
   /** Cumulative success/failure counts normalized by the API boundary. */

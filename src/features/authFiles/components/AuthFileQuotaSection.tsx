@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   captureQuotaCacheGeneration,
@@ -6,6 +6,9 @@ import {
   useNotificationStore,
   useQuotaStore,
 } from '@/stores';
+import { useServerQuotaStore } from '@/stores/useServerQuotaStore';
+import { getErrorMessage } from '@/utils/helpers';
+import { ServerQuotaView } from './ServerQuotaView';
 import type { AuthFileItem, ClaudeQuotaState } from '@/types';
 import { getStatusFromError, resolveQuotaErrorMessage } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -33,6 +36,10 @@ export type AuthFileQuotaSectionProps = {
   quotaType: QuotaProviderType;
   disableControls: boolean;
 };
+
+// Cards fetched automatically this page session, so remounts (tab switch, pagination)
+// do not refire and a failing credential is not retried in a loop.
+const autoFetchedKeys = new Set<string>();
 
 export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   const { file, quotaType, disableControls } = props;
@@ -161,6 +168,32 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   ]);
 
   const quotaStatus = quota?.status ?? 'idle';
+
+  // Providers the backend polls show the newest readings from the quota history DB.
+  const serverLoaded = useServerQuotaStore((state) => state.loadedAt > 0);
+  const serverPolled = useServerQuotaStore((state) => state.providers.includes(quotaType));
+  const serverEntry = useServerQuotaStore((state) => state.byName[file.name]);
+  const serverRefreshing = useServerQuotaStore((state) => Boolean(state.refreshing[file.name]));
+  const loadServerQuota = useServerQuotaStore((state) => state.load);
+  const refreshServerQuota = useServerQuotaStore((state) => state.refresh);
+  useEffect(() => {
+    void loadServerQuota();
+  }, [loadServerQuota]);
+  const refreshFromServer = useCallback(() => {
+    refreshServerQuota(file.name).catch((err: unknown) =>
+      showNotification(getErrorMessage(err, t('notification.refresh_failed')), 'error')
+    );
+  }, [file.name, refreshServerQuota, showNotification, t]);
+
+  // Other providers have no server copy: load them in the browser once per session without a click.
+  const autoKey = `${quotaType}:${cacheKey}`;
+  const canAutoFetch =
+    serverLoaded && !serverPolled && !disableControls && !file.disabled && !resettingQuota;
+  useEffect(() => {
+    if (quotaStatus !== 'idle' || !canAutoFetch || autoFetchedKeys.has(autoKey)) return;
+    autoFetchedKeys.add(autoKey);
+    void refreshQuotaForFile();
+  }, [autoKey, canAutoFetch, quotaStatus, refreshQuotaForFile]);
   const canRefreshQuota = !disableControls && !file.disabled && !resettingQuota;
   const canUseResetQuota = canRefreshQuota && quotaStatus !== 'loading';
   // Idle state already renders a clickable "click to refresh" prompt; only offer the
@@ -172,7 +205,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
       <Button
         type="button"
         variant="secondary"
-        size="sm"
+        size="xs"
         className={styles.quotaResetCreditButton}
         onClick={() => resetQuotaForFile()}
         disabled={!canUseResetQuota}
@@ -180,7 +213,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         title={t('codex_quota.reset_button')}
         aria-label={t('codex_quota.reset_button')}
       >
-        {!resettingQuota && <IconRefreshCw size={14} />}
+        {!resettingQuota && <IconRefreshCw size={12} />}
         {t('codex_quota.reset_button')}
       </Button>
     ) : undefined;
@@ -192,13 +225,24 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
 
   return (
     <div className={styles.quotaSection}>
-      {quotaStatus === 'loading' ? (
+      {quotaStatus === 'idle' && serverPolled && serverEntry?.windows?.length ? (
+        <ServerQuotaView
+          entry={serverEntry}
+          classes={compactQuotaClasses}
+          actionsClassName={styles.quotaCardActions}
+          buttonClassName={styles.quotaResetCreditButton}
+          metaClassName={styles.quotaCheckedAt}
+          refreshing={serverRefreshing}
+          canRefresh={canRefreshQuota}
+          onRefresh={refreshFromServer}
+        />
+      ) : quotaStatus === 'loading' || serverRefreshing ? (
         <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.loading`)}</div>
       ) : quotaStatus === 'idle' ? (
         <button
           type="button"
           className={`${styles.quotaMessage} ${styles.quotaMessageAction}`}
-          onClick={() => void refreshQuotaForFile()}
+          onClick={() => (serverPolled ? refreshFromServer() : void refreshQuotaForFile())}
           disabled={!canRefreshQuota}
         >
           {t(`${adapter.i18nPrefix}.idle`)}
@@ -222,14 +266,14 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="xs"
               className={styles.quotaResetCreditButton}
               onClick={() => void refreshQuotaForFile()}
               disabled={!canRefreshQuota || quotaStatus === 'loading'}
               loading={quotaStatus === 'loading'}
               title={t('auth_files.quota_refresh_hint')}
             >
-              {quotaStatus !== 'loading' && <IconRefreshCw size={14} />}
+              {quotaStatus !== 'loading' && <IconRefreshCw size={12} />}
               {t('auth_files.quota_refresh_single')}
             </Button>
           )}

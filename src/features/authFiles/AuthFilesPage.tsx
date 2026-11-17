@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useInterval } from '@/hooks/useInterval';
@@ -30,6 +38,7 @@ import { AuthFilesToolbar } from '@/features/authFiles/components/AuthFilesToolb
 import { BatchActionBar } from '@/features/authFiles/components/BatchActionBar';
 import { OAuthExcludedCard } from '@/features/authFiles/components/OAuthExcludedCard';
 import { OAuthModelAliasCard } from '@/features/authFiles/components/OAuthModelAliasCard';
+import { OAuthExtraModelsCard } from '@/features/authFiles/components/OAuthExtraModelsCard';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
 import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
@@ -77,7 +86,17 @@ const normalizePersistedStatusFilterMode = (value: unknown): AuthFilesStatusFilt
   return isAuthFilesStatusFilterMode(value) ? value : null;
 };
 
-export function AuthFilesPage() {
+type AuthFilesPageProps = {
+  hideUploadAction?: boolean;
+  headerExtraAction?: ReactNode;
+  registerUploadAction?: (handler: (() => void) | null) => void;
+};
+
+export function AuthFilesPage({
+  hideUploadAction,
+  headerExtraAction,
+  registerUploadAction,
+}: AuthFilesPageProps) {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
@@ -153,6 +172,11 @@ export function AuthFilesPage() {
     batchSetStatus,
     batchDelete,
   } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
+
+  useEffect(() => {
+    registerUploadAction?.(() => handleUploadClick());
+    return () => registerUploadAction?.(null);
+  });
 
   const statusBarCache = useAuthFilesStatusBarCache(files);
 
@@ -599,6 +623,8 @@ export function AuthFilesPage() {
         refreshingCredentials={refreshingAllCredentials}
         credentialRefreshDisabled={Object.keys(manualRefreshing).length > 0}
         onRefreshCredentials={handleRefreshAllCredentials}
+        hideUpload={hideUploadAction}
+        extraAction={headerExtraAction}
       />
       <AuthFileRefreshResults results={refreshResults} onClose={closeRefreshResults} />
       <input
@@ -768,6 +794,8 @@ export function AuthFilesPage() {
           onEdit={openExcludedEditor}
           onDelete={deleteExcluded}
         />
+
+        <OAuthExtraModelsCard disableControls={disableControls} />
 
         <OAuthModelAliasCard
           disableControls={disableControls}

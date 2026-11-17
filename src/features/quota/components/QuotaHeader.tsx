@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { PageDescription } from '@/components/common/PageDescription';
 import { IconRefreshCw } from '@/components/ui/icons';
 import { useCountUp } from '@/hooks/motion';
 import styles from './QuotaHeader.module.scss';
@@ -32,6 +33,7 @@ export function QuotaHeader(props: QuotaHeaderProps) {
         <h1 className={styles.title} data-reveal>
           {t('quota_management.title')}
         </h1>
+        <PageDescription>{t('page_desc.quota')}</PageDescription>
         <p className={styles.meta} data-reveal>
           <span className={styles.metaTotal}>
             {t('quota_management.meta_credentials', { count: totalCount })}

@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { PageDescription } from '@/components/common/PageDescription';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { Button } from '@/components/ui/Button';
@@ -23,6 +24,7 @@ import {
 } from '@/services/api/routing';
 import { useAuthStore, useConfigStore, useNotificationStore, useThemeStore } from '@/stores';
 import type { ResolvedTheme } from '@/types';
+import type { AuthFileItem } from '@/types/authFile';
 import type {
   RoutingBoard,
   RoutingDraft,
@@ -46,9 +48,12 @@ import {
   stepMember,
 } from './logic';
 import { ChangeReviewDialog } from './components/ChangeReviewDialog';
+import { CombosBoard } from './components/CombosBoard';
 import { PolicyPanel } from './components/PolicyPanel';
 import { RoutingSaveBar } from './components/RoutingSaveBar';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
+import { PageMeta } from '@/components/common/PageMeta';
+import type { ApiManagerCombo } from '@/services/api';
 import { TierLadder } from './components/TierLadder';
 import { WeightDialog } from './components/WeightDialog';
 import styles from './RoutingPage.module.scss';
@@ -82,6 +87,7 @@ export function RoutingPage() {
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.isCurrentLayer : true;
 
   const [board, setBoard] = useState<RoutingBoard | null>(null);
+  const [authFiles, setAuthFiles] = useState<AuthFileItem[]>([]);
   const [draft, setDraft] = useState<RoutingDraft | null>(null);
   const [catalog, setCatalog] = useState<RoutingModelCatalog>(EMPTY_CATALOG);
   const [modelProgress, setModelProgress] = useState<ModelProgress | null>(null);
@@ -92,6 +98,7 @@ export function RoutingPage() {
   const [saving, setSaving] = useState(false);
   const [weightEdit, setWeightEdit] = useState<{ key: string; session: number } | null>(null);
   const [weightOpen, setWeightOpen] = useState(false);
+  const [combos, setCombos] = useState<ApiManagerCombo[] | null>(null);
   const requestRef = useRef(0);
   const catalogRef = useRef<RoutingModelCatalog>(EMPTY_CATALOG);
 
@@ -139,6 +146,7 @@ export function RoutingPage() {
       if (!isCurrent()) return;
       const next = buildRoutingBoard(config.raw ?? {}, files);
       setBoard(next);
+      setAuthFiles(files);
       setDraft(draftFromBoard(next));
       loadModels(next, requestId);
     } catch (err) {
@@ -212,6 +220,7 @@ export function RoutingPage() {
     () => (board ? collectModelOptions(board, catalog) : []),
     [board, catalog]
   );
+  const credentialOptions = useMemo(() => Object.keys(catalog.credentials), [catalog]);
 
   const applyTiers = useCallback(
     (tiers: RoutingTier[]) => {
@@ -356,6 +365,16 @@ export function RoutingPage() {
     }
     return (
       <div className={styles.layout} ref={layoutRef}>
+        <div style={{ gridColumn: '1 / -1' }}>
+          <CombosBoard
+            board={board}
+            catalog={catalog}
+            authFiles={authFiles}
+            modelOptions={modelOptions}
+            credentialOptions={credentialOptions}
+            onCombosLoaded={setCombos}
+          />
+        </div>
         <section className={styles.board} aria-label={t('routing.title')}>
           <TierLadder
             members={members}
@@ -382,9 +401,25 @@ export function RoutingPage() {
   return (
     <div className={styles.page} ref={revealRef}>
       <header className={styles.header}>
-        <h1 className={styles.title} data-reveal>
-          {t('routing.title')}
-        </h1>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.title} data-reveal>
+            {t('routing.title')}
+          </h1>
+          <PageDescription>{t('page_desc.routing')}</PageDescription>
+          {combos ? (
+            <PageMeta
+              items={[
+                { text: t('routing.meta_combos', { count: combos.length }) },
+                {
+                  text: t('auth_files.meta_active', {
+                    count: combos.filter((combo) => combo.enabled).length,
+                  }),
+                  tone: combos.some((combo) => combo.enabled) ? 'active' : 'muted',
+                },
+              ]}
+            />
+          ) : null}
+        </div>
       </header>
 
       {renderBody()}

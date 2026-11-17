@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { deriveAuthFileIdentity, stripJsonExtension } from '../src/features/authFiles/identity';
+import {
+  deriveAuthFileIdentity,
+  shortAuthFileName,
+  stripJsonExtension,
+} from '../src/features/authFiles/identity';
 import type { AuthFileItem } from '../src/types';
 
 const authFile = (overrides: Partial<AuthFileItem> = {}): AuthFileItem => ({
@@ -182,5 +186,43 @@ describe('deriveAuthFileIdentity', () => {
       secondary: null,
       fullName: '',
     });
+  });
+});
+
+describe('shortAuthFileName', () => {
+  test('drops the provider prefix and shortens long ids', () => {
+    expect(
+      shortAuthFileName('cursor-google-oauth2_user_01KR398X2CQJ4W7DNWD28EG1TJ', [
+        'Cursor',
+        'cursor',
+      ])
+    ).toBe('google…8EG1TJ');
+    expect(shortAuthFileName('kimi-ai-1794542869576', ['Kimi-ai', 'kimi'])).toBe('1794542869576');
+    expect(
+      shortAuthFileName('chatgpt-web-d3bb6efc-4895-4819-8a4a-f3c7530b4448', ['chatgpt-web'])
+    ).toBe('d3bb6efc…0b4448');
+    expect(shortAuthFileName('gemini-apikey', ['vertex'])).toBe('gemini-apikey');
+  });
+});
+
+describe('deriveAuthFileIdentity with a user label', () => {
+  test('shows the label first and keeps the email on the second line', () => {
+    const identity = deriveAuthFileIdentity(
+      authFile({ name: 'codex-a@b.com.json', email: 'a@b.com', displayLabel: ' Team A ' })
+    );
+    expect(identity.kind).toBe('label');
+    expect(identity.primary).toBe('Team A');
+    expect(identity.secondary).toBe('a@b.com');
+  });
+
+  test('falls back to the file name when there is no email', () => {
+    const identity = deriveAuthFileIdentity(authFile({ name: 'kimi-1.json', displayLabel: 'Kimi 1' }));
+    expect(identity.primary).toBe('Kimi 1');
+    expect(identity.secondary).toBe('kimi-1');
+  });
+
+  test('a blank label keeps the email identity', () => {
+    const identity = deriveAuthFileIdentity(authFile({ email: 'a@b.com', displayLabel: '  ' }));
+    expect(identity.kind).toBe('email');
   });
 });

@@ -175,6 +175,16 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
           ) : (
             <>
               {editor.error && <div className={styles.error}>{editor.error}</div>}
+              <div className={styles.fields}>
+                <Input
+                  label={t('auth_files.label_label')}
+                  value={editor.label}
+                  placeholder={t('auth_files.label_placeholder')}
+                  hint={t('auth_files.label_hint')}
+                  disabled={disableControls || editor.saving || !editor.json}
+                  onChange={(e) => onChange('label', e.target.value)}
+                />
+              </div>
               <div className={styles.jsonWrapper}>
                 <label className={styles.label}>{t('auth_files.prefix_proxy_info_label')}</label>
                 <textarea className={styles.textarea} rows={8} readOnly value={displayInfoText} />

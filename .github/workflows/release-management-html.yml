@@ -1,0 +1,37 @@
+name: Release management.html
+
+# Build the single-file panel and attach management.html to the GitHub Release
+# created for a v* tag. PhoenixProxy's updater fetches this asset by name.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build panel
+        run: bun run build
+
+      - name: Stage management.html asset
+        run: cp dist/index.html management.html
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: management.html

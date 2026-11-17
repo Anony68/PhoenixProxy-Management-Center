@@ -36,6 +36,13 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   flex-wrap: wrap;
 }
 
+.headerCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   font-size: clamp(26px, 3.2vw, 30px);

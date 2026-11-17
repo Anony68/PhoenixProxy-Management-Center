@@ -30,6 +30,7 @@ export type VisualConfigFieldPath =
   | 'port'
   | 'errorLogsMaxFiles'
   | 'logsMaxTotalSizeMb'
+  | 'logsMaxAgeHours'
   | 'redisUsageQueueRetentionSeconds'
   | 'requestRetry'
   | 'maxRetryCredentials'
@@ -173,7 +174,9 @@ export type VisualConfigValues = {
   debug: boolean;
   commercialMode: boolean;
   loggingToFile: boolean;
+  requestLog: boolean;
   logsMaxTotalSizeMb: string;
+  logsMaxAgeHours: string;
   errorLogsMaxFiles: string;
   usageStatisticsEnabled: boolean;
   redisUsageQueueRetentionSeconds: string;
@@ -275,7 +278,9 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   debug: false,
   commercialMode: false,
   loggingToFile: false,
+  requestLog: false,
   logsMaxTotalSizeMb: '',
+  logsMaxAgeHours: '',
   errorLogsMaxFiles: '',
   usageStatisticsEnabled: false,
   redisUsageQueueRetentionSeconds: '',
