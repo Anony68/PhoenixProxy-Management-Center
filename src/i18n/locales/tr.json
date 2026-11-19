@@ -464,6 +464,9 @@
     "quota_checked": "{{time}} kontrol edildi",
     "quota_server_error": "Sunucudaki son kontrol başarısız",
     "status_quota_exhausted": "Kota doldu. Limit sıfırlandığında istekler devam eder.",
+    "status_unauthorized": "Oturum süresi doldu",
+    "reauth_button": "Yeniden yetkilendir",
+    "reauth_button_title": "Bu kimlik bilgisinin süresi dolmuş belirtecini değiştirmek için tekrar oturum açın",
     "quota_uses_left": "{{count}} kaldı",
     "plan_badge_title": "Abonelik planı"
   },

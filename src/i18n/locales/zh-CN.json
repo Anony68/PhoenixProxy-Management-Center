@@ -462,6 +462,9 @@
     "quota_checked": "检查于{{time}}",
     "quota_server_error": "服务器最近一次检查失败",
     "status_quota_exhausted": "额度已用尽，额度重置后恢复请求。",
+    "status_unauthorized": "登录已失效",
+    "reauth_button": "重新授权",
+    "reauth_button_title": "重新登录以替换此凭证已失效的令牌",
     "quota_uses_left": "剩余 {{count}}",
     "plan_badge_title": "订阅套餐"
   },

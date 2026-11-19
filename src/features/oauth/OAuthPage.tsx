@@ -126,20 +126,22 @@ export function OAuthPage() {
     if (target || !flows.states[card.id]?.status) void flows.startAuth(card.id, target);
   };
 
-  // The auth file card links here with ?relogin=<auth file name>&provider=<chatgpt-web|gemini-web>.
-  const [searchParams, setSearchParams] = useSearchParams();
+  // The auth file card links here with ?relogin=<auth file name>&provider=<OAuth card id>.
+  const [searchParams] = useSearchParams();
   const reloginParam = searchParams.get('relogin');
   const [reloginProvider, setReloginProvider] = useState('chatgpt-web');
   // In-app path to go back to after a successful re-login; only same-origin paths are accepted.
   const [returnTo, setReturnTo] = useState<string | undefined>();
   useEffect(() => {
     if (!reloginParam) return;
-    const providerId = searchParams.get('provider') === 'gemini-web' ? 'gemini-web' : 'chatgpt-web';
-    setReloginProvider(providerId);
-    const card = providerCards.find((item) => item.id === providerId);
+    const card =
+      providerCards.find((item) => item.id === searchParams.get('provider')) ??
+      providerCards.find((item) => item.id === 'chatgpt-web');
+    if (card) setReloginProvider(card.id);
     const back = searchParams.get('return') ?? '';
     setReturnTo(back.startsWith('/') && !back.startsWith('//') ? back : undefined);
-    setSearchParams({}, { replace: true });
+    // Keep the query: clearing it is a navigation, and PageTransition mounts a fresh
+    // OAuthPage layer for a new search, which drops this dialog.
     if (card) openProvider(card, reloginParam);
     // Runs once per relogin link; openProvider is recreated every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps

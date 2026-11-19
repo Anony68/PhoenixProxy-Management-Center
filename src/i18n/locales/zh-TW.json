@@ -462,6 +462,9 @@
     "quota_checked": "檢查於{{time}}",
     "quota_server_error": "伺服器最近一次檢查失敗",
     "status_quota_exhausted": "額度已用盡，額度重置後恢復請求。",
+    "status_unauthorized": "登入已失效",
+    "reauth_button": "重新授權",
+    "reauth_button_title": "重新登入以替換此憑證已失效的權杖",
     "quota_uses_left": "剩餘 {{count}}",
     "plan_badge_title": "訂閱方案"
   },

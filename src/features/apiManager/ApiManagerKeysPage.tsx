@@ -982,8 +982,8 @@ export function ApiManagerKeysPage() {
       .list()
       .then((combos) => {
         if (!active) return;
-        const names = combos.map((combo) => combo.name?.trim() || combo.id).filter(Boolean);
-        setComboOptions(Array.from(new Set(names)));
+        // Keys allow combos by id; renaming a combo keeps the id, so the key ACL stays valid.
+        setComboOptions(combos.map((combo) => combo.id).filter(Boolean));
       })
       .catch(() => {
         if (active) setComboOptions([]);

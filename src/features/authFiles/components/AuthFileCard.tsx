@@ -24,6 +24,7 @@ import {
   describeAuthFileStatusMessage,
   getAuthFileStatusMessage,
   hasAuthFileStatusWarning,
+  isAuthFileUnauthorized,
   getTypeColor,
   getTypeLabel,
   isRuntimeOnlyAuthFile,
@@ -40,6 +41,7 @@ import { ServerOnlyQuotaSection } from '@/features/authFiles/components/ServerOn
 import { useServerQuotaStore } from '@/stores/useServerQuotaStore';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
+import { oauthCardIdForAuthType } from '@/features/oauth/providers';
 import { SiwcStatusBadge } from '@/features/oauth/components/SiwcStatusBadge';
 import styles from './AuthFileCard.module.scss';
 
@@ -126,6 +128,13 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const hasStatusWarning = hasAuthFileStatusWarning(file);
   const statusInfo = describeAuthFileStatusMessage(rawStatusMessage);
   const statusText = statusInfo.quota ? t('auth_files.status_quota_exhausted') : statusInfo.text;
+  const reauthProvider =
+    !isRuntimeOnly && isAuthFileUnauthorized(file)
+      ? oauthCardIdForAuthType(providerKey)
+      : undefined;
+  const warningText = reauthProvider ? t('auth_files.status_unauthorized') : statusText;
+  const reloginPath = (provider: string) =>
+    `/oauth?relogin=${encodeURIComponent(file.name)}&provider=${provider}&return=${encodeURIComponent(location.pathname + location.search)}`;
 
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
@@ -216,9 +225,25 @@ export function AuthFileCard(props: AuthFileCardProps) {
       )}
 
       {rawStatusMessage && hasStatusWarning && (
-        <div className={styles.warning} title={rawStatusMessage}>
+        <div
+          className={`${styles.warning} ${reauthProvider ? styles.warningReauth : ''}`}
+          title={rawStatusMessage}
+        >
           <IconInfo className={styles.warningIcon} size={14} />
-          <span>{statusText}</span>
+          <span>{warningText}</span>
+          {reauthProvider && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={styles.reauthButton}
+              onClick={() => navigate(reloginPath(reauthProvider))}
+              title={t('auth_files.reauth_button_title')}
+              disabled={disableControls}
+            >
+              <IconKey size={13} />
+              {t('auth_files.reauth_button')}
+            </Button>
+          )}
         </div>
       )}
 
@@ -322,11 +347,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() =>
-                    navigate(
-                      `/oauth?relogin=${encodeURIComponent(file.name)}&provider=${providerKey}&return=${encodeURIComponent(location.pathname + location.search)}`
-                    )
-                  }
+                  onClick={() => navigate(reloginPath(providerKey))}
                   className={styles.iconButton}
                   title={t(`auth_login.${providerKey.replace('-', '_')}_relogin`)}
                   aria-label={t(`auth_login.${providerKey.replace('-', '_')}_relogin`)}

@@ -19,6 +19,13 @@ export const COMBO_STRATEGIES = [
   'cost-optimized',
 ] as const;
 
+/** Mirrors combo.Slugify: "Coding Medium (Cursor)" becomes "coding-medium-cursor". */
+export const slugifyComboName = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9.]+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '');
+
 export type ComboStrategy = (typeof COMBO_STRATEGIES)[number];
 
 /** Mirrors combo.Member. */
@@ -68,6 +75,8 @@ export interface ApiManagerCombo {
 
 /** Create body: mirrors the create handler bind struct. */
 export interface CreateComboInput {
+  /** Model id clients request; empty lets the backend derive a slug from name. Fixed after create. */
+  id?: string;
   name: string;
   strategy: string;
   enabled?: boolean;

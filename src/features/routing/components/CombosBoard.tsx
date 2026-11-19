@@ -32,6 +32,7 @@ import authFileCardStyles from '@/features/authFiles/components/AuthFileCard.mod
 import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
 import {
   COMBO_STRATEGIES,
+  slugifyComboName,
   apiManagerCombosApi,
   type ApiManagerCombo,
   type ComboMember,
@@ -66,6 +67,7 @@ const DEFAULT_OPTIONS: ComboOptions = {
 
 interface FormState {
   id: string | null;
+  slug: string;
   name: string;
   strategy: string;
   enabled: boolean;
@@ -75,6 +77,7 @@ interface FormState {
 
 const emptyForm = (): FormState => ({
   id: null,
+  slug: '',
   name: '',
   strategy: COMBO_STRATEGIES[0],
   enabled: true,
@@ -84,6 +87,7 @@ const emptyForm = (): FormState => ({
 
 const formFromCombo = (combo: ApiManagerCombo): FormState => ({
   id: combo.id,
+  slug: combo.id,
   name: combo.name,
   strategy: combo.strategy || COMBO_STRATEGIES[0],
   enabled: combo.enabled,
@@ -314,6 +318,7 @@ export function CombosBoard({
     setSubmitting(true);
     try {
       const body: CreateComboInput = {
+        ...(form.id ? {} : { id: form.slug.trim() || slugifyComboName(form.name) }),
         name: form.name.trim(),
         strategy: form.strategy,
         enabled: form.enabled,
@@ -745,6 +750,9 @@ export function CombosBoard({
                     <span className={styles.name} title={combo.name}>
                       {combo.name}
                     </span>
+                    <code className={styles.idValue} title={combo.id}>
+                      {combo.id}
+                    </code>
                   </h3>
                 </header>
 
@@ -883,6 +891,18 @@ export function CombosBoard({
                   placeholder={t('api_manager.combos.name_placeholder')}
                 />
               </div>
+              {!form.id && (
+                <div className={styles.stepField}>
+                  <label className={styles.fieldLabel}>
+                    <span>{t('api_manager.combos.id')}</span>
+                  </label>
+                  <Input
+                    value={form.slug}
+                    onChange={(event) => patchForm({ slug: event.target.value })}
+                    placeholder={slugifyComboName(form.name) || 'coding-medium'}
+                  />
+                </div>
+              )}
               <div className={styles.stepField}>
                 <label className={styles.fieldLabel}>
                   <span>{t('api_manager.combos.strategy')}</span>

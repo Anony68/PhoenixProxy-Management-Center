@@ -172,6 +172,13 @@ export const HEALTHY_AUTH_FILE_STATUS_MESSAGES = new Set([
 ]);
 
 /** 是否存在非健康的 status_message（卡片告警态 / 谱条琥珀色共用判定）。 */
+const UNAUTHORIZED_STATUS_PATTERN =
+  /unauthori[sz]ed|\b401\b|authentication_error|invalid[_ ]grant|invalid[_ ]token|refresh_token_reused|token (?:has )?(?:expired|been revoked)/i;
+
+/** True when the credential's last error means it must sign in again. */
+export const isAuthFileUnauthorized = (file: AuthFileItem): boolean =>
+  UNAUTHORIZED_STATUS_PATTERN.test(getAuthFileStatusMessage(file));
+
 export const hasAuthFileStatusWarning = (file: AuthFileItem): boolean => {
   const message = getAuthFileStatusMessage(file);
   return Boolean(message) && !HEALTHY_AUTH_FILE_STATUS_MESSAGES.has(message.toLowerCase());

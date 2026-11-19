@@ -464,6 +464,9 @@
     "quota_checked": "Kiểm tra {{time}}",
     "quota_server_error": "Lần kiểm tra gần nhất trên server bị lỗi",
     "status_quota_exhausted": "Đã hết quota. Request sẽ chạy lại khi hạn mức được reset.",
+    "status_unauthorized": "Phiên đăng nhập đã hết hạn",
+    "reauth_button": "Đăng nhập lại",
+    "reauth_button_title": "Đăng nhập lại để thay token đã hết hạn của credential này",
     "quota_uses_left": "còn {{count}}",
     "plan_badge_title": "Gói đăng ký"
   },
@@ -2774,7 +2777,7 @@
       "strategy_fill_first": "Fill first",
       "strategy_least_used": "Ít dùng nhất",
       "strategy_cost_optimized": "Tối ưu chi phí",
-      "help_name": "<p><b>Tên</b> dùng để nhận diện tổ hợp trong routing và log.</p>",
+      "help_name": "<p><b>Tên</b> chỉ để hiển thị. Client gọi combo bằng <b>ID</b> (ví dụ <code>coding-medium</code>), ID cố định sau khi tạo.</p>",
       "help_strategy": "<p><b>Chiến lược</b> quyết định cách chọn bước.</p><ul><li><b>Ưu tiên</b> — priority cao trước</li><li><b>Round-robin</b> — xoay vòng</li><li><b>Theo trọng số</b> — theo weight</li><li><b>Failover</b> — chuyển khi lỗi</li></ul>",
       "help_members": "<p>Thêm ít nhất 1 bước: loại NCC → mô hình → tài khoản.</p>",
       "help_provider": "<p>Họ nhà cung cấp auth (Codex, Claude, Gemini, …).</p>",

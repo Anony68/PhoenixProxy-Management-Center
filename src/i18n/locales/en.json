@@ -464,6 +464,9 @@
     "quota_checked": "Checked {{time}}",
     "quota_server_error": "Last server check failed",
     "status_quota_exhausted": "Quota exhausted. Requests resume after the limit resets.",
+    "status_unauthorized": "Sign-in expired",
+    "reauth_button": "Re-auth",
+    "reauth_button_title": "Sign in again to replace this credential's expired token",
     "quota_uses_left": "{{count}} left",
     "plan_badge_title": "Subscription plan"
   },
@@ -2768,7 +2771,7 @@
       "strategy_fill_first": "Fill first",
       "strategy_least_used": "Least used",
       "strategy_cost_optimized": "Cost optimized",
-      "help_name": "<p><b>Name</b> identifies this combo in routing and logs.</p>",
+      "help_name": "<p><b>Name</b> is a display label. Clients request the combo by its <b>ID</b> (e.g. <code>coding-medium</code>), which is fixed after creation.</p>",
       "help_strategy": "<p><b>Strategy</b> chooses how members are picked.</p><ul><li><b>Priority</b> — highest priority first</li><li><b>Round-robin</b> — rotate evenly</li><li><b>Weighted</b> — by weight</li><li><b>Failover</b> — next on failure</li></ul>",
       "help_members": "<p>Add at least one step: provider type → model → account.</p>",
       "help_provider": "<p>Auth provider family (Codex, Claude, Gemini, …).</p>",

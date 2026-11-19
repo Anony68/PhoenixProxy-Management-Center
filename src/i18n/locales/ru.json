@@ -467,6 +467,9 @@
     "quota_checked": "Проверено {{time}}",
     "quota_server_error": "Последняя проверка на сервере не удалась",
     "status_quota_exhausted": "Квота исчерпана. Запросы возобновятся после сброса лимита.",
+    "status_unauthorized": "Срок входа истёк",
+    "reauth_button": "Повторный вход",
+    "reauth_button_title": "Войдите снова, чтобы заменить истёкший токен этих учётных данных",
     "quota_uses_left": "осталось {{count}}",
     "plan_badge_title": "Тарифный план"
   },

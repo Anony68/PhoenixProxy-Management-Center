@@ -162,6 +162,12 @@ export const OAUTH_PROVIDERS: BuiltInOAuthProviderCard[] = [
 
 const BUILTIN_PROVIDER_IDS = new Set<string>(OAUTH_PROVIDERS.map((provider) => provider.id));
 
+/** OAuth login card id for an auth file type (Claude files are typed `claude`, the card is `anthropic`). */
+export const oauthCardIdForAuthType = (type: string): string | undefined => {
+  const id = type === 'claude' ? 'anthropic' : type;
+  return BUILTIN_PROVIDER_IDS.has(id) ? id : undefined;
+};
+
 /** 后端接受手动回调提交的内置提供商；插件提供商一律允许。 */
 export const CALLBACK_SUPPORTED = new Set<string>([
   'codex',
