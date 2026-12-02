@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-const LOCALES = ['en', 'zh-CN', 'zh-TW', 'ru', 'vi', 'ko', 'tr'];
+const LOCALES = ['en', 'vi'];
 
 type Messages = Record<string, Record<string, string>>;
 

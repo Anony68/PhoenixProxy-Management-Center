@@ -312,8 +312,137 @@
 
 .plotArea {
   position: relative;
-  height: 200px;
+  height: 220px;
   border-bottom: 1px solid var(--border-color);
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px dashed color-mix(in srgb, var(--border-color) 70%, transparent);
+  }
+
+  em {
+    position: absolute;
+    top: -14px;
+    left: 0;
+    color: var(--text-tertiary);
+    font-size: 10px;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.barCol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  transform-origin: bottom;
+  transition: opacity 0.2s ease;
+  animation: an-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  &[data-dim] {
+    opacity: 0.4;
+  }
+}
+
+.barStack {
+  display: flex;
+  flex-direction: column;
+  width: 62%;
+  max-width: 28px;
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+
+  span {
+    flex-basis: 0;
+    min-height: 0;
+  }
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.reveal {
+  animation: an-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dot {
+  position: absolute;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--bg-primary);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@keyframes an-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes an-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes an-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85) rotate(-40deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes an-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barCol,
+  .reveal,
+  .donutSvg,
+  .barFill {
+    animation: none;
+  }
 }
 
 .svg {
@@ -326,7 +455,8 @@
 .costLine {
   fill: none;
   stroke: var(--text-primary);
-  stroke-width: 2;
+  stroke-width: 2.25;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
@@ -404,9 +534,21 @@
 }
 
 .donutSvg {
-  width: 150px;
-  height: 150px;
-  transform: rotate(0deg);
+  width: 160px;
+  height: 160px;
+  overflow: visible;
+  animation: an-pop 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.donutSlice {
+  cursor: pointer;
+  transition:
+    stroke-width 0.2s ease,
+    opacity 0.2s ease;
+
+  &[data-dim] {
+    opacity: 0.35;
+  }
 }
 
 .donutTrack {
@@ -442,7 +584,15 @@
     grid-template-columns: 10px minmax(0, 1fr) auto 44px;
     align-items: center;
     gap: 8px;
+    margin: 0 -6px;
+    padding: 3px 6px;
+    border-radius: 6px;
     font-size: 12px;
+    transition: background 0.15s ease;
+
+    &[data-active] {
+      background: var(--bg-tertiary);
+    }
   }
 
   i {
@@ -493,6 +643,11 @@
 
 .heatCell {
   background: var(--bg-tertiary);
+  transition: transform 0.15s ease;
+
+  &:hover {
+    transform: scale(1.25);
+  }
 
   &[data-level='1'] {
     background: color-mix(in srgb, var(--primary-color) 25%, var(--bg-tertiary));
@@ -511,6 +666,62 @@
   }
 }
 
+.keyHours {
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.keyHoursGrid {
+  display: grid;
+  grid-template-columns: minmax(96px, 180px) repeat(24, minmax(20px, 1fr)) minmax(64px, auto);
+  gap: 4px;
+  align-items: center;
+  min-width: 720px;
+}
+
+/* Rows join the parent grid so every column lines up across keys. */
+.keyHoursRow {
+  display: contents;
+}
+
+.keyHoursRow .heatCell {
+  width: auto;
+  height: 16px;
+}
+
+.keyHoursTick {
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.keyHoursName {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keyHoursPeak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-left: 6px;
+  color: var(--text-primary);
+  font-family: $font-mono;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+
+  small {
+    color: var(--text-tertiary);
+    font-size: 10.5px;
+  }
+}
+
 .barList {
   display: flex;
   flex-direction: column;
@@ -521,7 +732,7 @@
 
   li {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 56px;
+    grid-template-columns: minmax(44px, max-content) minmax(0, 1fr) 56px;
     align-items: center;
     gap: 10px;
     font-size: 12px;
@@ -536,7 +747,11 @@
 }
 
 .barLabel {
+  max-width: 240px;
+  overflow: hidden;
   color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .barTrack {
@@ -550,7 +765,13 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--primary-color);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary-color) 65%, transparent),
+    var(--primary-color)
+  );
+  transform-origin: left;
+  animation: an-bar 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 // Tables
@@ -639,4 +860,22 @@
   display: block;
   height: 100%;
   background: var(--primary-color);
+}
+
+.dateInput {
+  padding: 5px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: $radius-full;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  color-scheme: light dark;
+}
+
+.dateRange {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
 }

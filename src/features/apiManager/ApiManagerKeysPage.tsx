@@ -39,6 +39,8 @@ import {
 } from '@/services/api';
 import { buildRoutingBoard, routingApi } from '@/services/api/routing';
 import { PageMeta, type PageMetaItem } from '@/components/common/PageMeta';
+import { PageSection } from '@/components/common/PageSection';
+import { StatStrip, type StatItem } from '@/components/common/StatStrip';
 import { useRevealGroup } from '@/hooks/motion';
 import { useConfigStore, useNotificationStore } from '@/stores';
 import type { RoutingBoard, RoutingModelCatalog } from '@/types/routing';
@@ -942,6 +944,29 @@ export function ApiManagerKeysPage() {
     return items;
   }, [keys, t]);
 
+  const keyStats = useMemo((): StatItem[] => {
+    const count = (tone: ReturnType<typeof keyStatusTone>) =>
+      keys.filter((key) => keyStatusTone(key) === tone).length;
+    const active = count('ok');
+    const inactive = count('muted');
+    const revoked = count('danger');
+    const value = (n: number) => (loading && keys.length === 0 ? '—' : n);
+    return [
+      { label: t('api_manager.keys.stat_total'), value: value(keys.length) },
+      {
+        label: t('api_manager.keys.filter_active'),
+        value: value(active),
+        tone: active > 0 ? 'success' : 'muted',
+      },
+      { label: t('api_manager.keys.filter_inactive'), value: value(inactive), tone: 'muted' },
+      {
+        label: t('api_manager.keys.filter_revoked'),
+        value: value(revoked),
+        tone: revoked > 0 ? 'danger' : 'muted',
+      },
+    ];
+  }, [keys, loading, t]);
+
   const visibleKeys = useMemo(
     () => filterApiManagerKeys(keys, listFilter, search),
     [keys, listFilter, search]
@@ -1177,130 +1202,138 @@ export function ApiManagerKeysPage() {
         {!loading || keys.length > 0 ? <PageMeta items={keyMetaItems} /> : null}
       </header>
 
-      <div className={styles.toolbar}>
-        <div className={styles.search}>
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('api_manager.keys.search_placeholder')}
-            aria-label={t('api_manager.keys.search_label')}
-            rightElement={<IconSearch size={16} />}
-          />
+      <StatStrip items={keyStats} />
+
+      <PageSection
+        title={t('api_manager.keys.list_title')}
+        description={t('api_manager.keys.list_desc')}
+        meta={loading ? undefined : `${visibleKeys.length} / ${keys.length}`}
+      >
+        <div className={styles.toolbar}>
+          <div className={styles.search}>
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('api_manager.keys.search_placeholder')}
+              aria-label={t('api_manager.keys.search_label')}
+              rightElement={<IconSearch size={16} />}
+            />
+          </div>
+
+          <div className={styles.segmented} role="group" aria-label={t('api_manager.keys.status')}>
+            {LIST_FILTERS.map((value) => {
+              const active = listFilter === value;
+              const attention = value === 'revoked';
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  className={`${styles.segment} ${active ? styles.segmentActive : ''} ${
+                    attention ? styles.segmentProblem : ''
+                  }`}
+                  aria-pressed={active}
+                  onClick={() => setListFilter(value)}
+                >
+                  {t(`api_manager.keys.filter_${value}`)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.toolbarActions}>
+            <Button variant="secondary" size="sm" onClick={() => void load()} loading={loading}>
+              <IconRefreshCw size={16} />
+              {t('api_manager.keys.refresh')}
+            </Button>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <IconPlus size={16} />
+              {t('api_manager.keys.create')}
+            </Button>
+          </div>
         </div>
 
-        <div className={styles.segmented} role="group" aria-label={t('api_manager.keys.status')}>
-          {LIST_FILTERS.map((value) => {
-            const active = listFilter === value;
-            const attention = value === 'revoked';
-            return (
-              <button
-                key={value}
-                type="button"
-                className={`${styles.segment} ${active ? styles.segmentActive : ''} ${
-                  attention ? styles.segmentProblem : ''
-                }`}
-                aria-pressed={active}
-                onClick={() => setListFilter(value)}
-              >
-                {t(`api_manager.keys.filter_${value}`)}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className={styles.toolbarActions}>
-          <Button variant="secondary" size="sm" onClick={() => void load()} loading={loading}>
-            <IconRefreshCw size={16} />
-            {t('api_manager.keys.refresh')}
-          </Button>
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <IconPlus size={16} />
-            {t('api_manager.keys.create')}
-          </Button>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className={styles.keyList}>
-          {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className={styles.skeletonRow}>
-              <Skeleton height={52} />
-            </div>
-          ))}
-        </div>
-      ) : visibleKeys.length === 0 ? (
-        <EmptyState title={t('api_manager.keys.empty')} />
-      ) : (
-        <div className={styles.keyList}>
-          {visibleKeys.map((key) => (
-            <article
-              key={key.id}
-              className={styles.keyRow}
-              data-attention={keyNeedsAttention(key) || undefined}
-            >
-              <div className={styles.keyIcon} aria-hidden="true">
-                <IconKey size={18} />
+        {loading ? (
+          <div className={styles.keyList}>
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className={styles.skeletonRow}>
+                <Skeleton height={52} />
               </div>
-              <div className={styles.keyInfo}>
-                <div className={styles.keyName}>
-                  <h2>{key.name}</h2>
-                  <div className={styles.badgeRow}>
-                    <span className={styles.statusChip} data-tone={keyStatusTone(key)}>
-                      {keyStatusLabel(key, t)}
-                    </span>
-                    <span className={styles.modeChip}>
-                      {t(`api_manager.keys.mode_${key.model_access_mode}`, {
-                        defaultValue: key.model_access_mode,
-                      })}
-                    </span>
+            ))}
+          </div>
+        ) : visibleKeys.length === 0 ? (
+          <EmptyState title={t('api_manager.keys.empty')} />
+        ) : (
+          <div className={styles.keyList}>
+            {visibleKeys.map((key) => (
+              <article
+                key={key.id}
+                className={styles.keyRow}
+                data-attention={keyNeedsAttention(key) || undefined}
+              >
+                <div className={styles.keyIcon} aria-hidden="true">
+                  <IconKey size={18} />
+                </div>
+                <div className={styles.keyInfo}>
+                  <div className={styles.keyName}>
+                    <h2>{key.name}</h2>
+                    <div className={styles.badgeRow}>
+                      <span className={styles.statusChip} data-tone={keyStatusTone(key)}>
+                        {keyStatusLabel(key, t)}
+                      </span>
+                      <span className={styles.modeChip}>
+                        {t(`api_manager.keys.mode_${key.model_access_mode}`, {
+                          defaultValue: key.model_access_mode,
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.maskedKeyRow}>
+                    <code className={styles.maskedKey}>{key.masked}</code>
+                    <button
+                      type="button"
+                      className={styles.maskedKeyCopy}
+                      onClick={() => void copyKeySecret(key)}
+                      title={t('api_manager.keys.copy_key')}
+                      aria-label={t('api_manager.keys.copy_key')}
+                    >
+                      <IconCopy size={13} />
+                    </button>
+                  </div>
+                  <div className={styles.keyMeta}>
+                    <span>{t('api_manager.keys.created')}</span>
+                    <span className={styles.metaDot} aria-hidden="true" />
+                    <span>{key.created_at ? new Date(key.created_at).toLocaleString() : '—'}</span>
                   </div>
                 </div>
-                <div className={styles.maskedKeyRow}>
-                  <code className={styles.maskedKey}>{key.masked}</code>
-                  <button
-                    type="button"
-                    className={styles.maskedKeyCopy}
-                    onClick={() => void copyKeySecret(key)}
-                    title={t('api_manager.keys.copy_key')}
-                    aria-label={t('api_manager.keys.copy_key')}
-                  >
-                    <IconCopy size={13} />
-                  </button>
+                <div className={styles.rowActions}>
+                  <Button size="sm" variant="ghost" onClick={() => setUsageKey(key)}>
+                    <IconEye size={14} />
+                    {t('api_manager.keys.usage_action')}
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => openEdit(key)}>
+                    <IconPencil size={14} />
+                    {t('api_manager.keys.edit')}
+                  </Button>
+                  {/* A revoked key is final: regenerating or revoking it again does nothing useful. */}
+                  {!key.revoked_at && (
+                    <>
+                      <Button size="sm" variant="ghost" onClick={() => handleRegenerate(key)}>
+                        <IconRefreshCw size={14} />
+                        {t('api_manager.keys.regenerate')}
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={() => handleRevoke(key)}>
+                        <IconX size={14} />
+                        {t('api_manager.keys.revoke')}
+                      </Button>
+                    </>
+                  )}
                 </div>
-                <div className={styles.keyMeta}>
-                  <span>{t('api_manager.keys.created')}</span>
-                  <span className={styles.metaDot} aria-hidden="true" />
-                  <span>{key.created_at ? new Date(key.created_at).toLocaleString() : '—'}</span>
-                </div>
-              </div>
-              <div className={styles.rowActions}>
-                <Button size="sm" variant="ghost" onClick={() => setUsageKey(key)}>
-                  <IconEye size={14} />
-                  {t('api_manager.keys.usage_action')}
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => openEdit(key)}>
-                  <IconPencil size={14} />
-                  {t('api_manager.keys.edit')}
-                </Button>
-                {/* A revoked key is final: regenerating or revoking it again does nothing useful. */}
-                {!key.revoked_at && (
-                  <>
-                    <Button size="sm" variant="ghost" onClick={() => handleRegenerate(key)}>
-                      <IconRefreshCw size={14} />
-                      {t('api_manager.keys.regenerate')}
-                    </Button>
-                    <Button size="sm" variant="danger" onClick={() => handleRevoke(key)}>
-                      <IconX size={14} />
-                      {t('api_manager.keys.revoke')}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+              </article>
+            ))}
+          </div>
+        )}
+      </PageSection>
 
       <Sheet
         open={createOpen}

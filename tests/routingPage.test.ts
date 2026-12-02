@@ -61,7 +61,7 @@ afterAll(async () => {
 
 describe('routing board rendering', () => {
   test('renders tiers on a rail with drop gaps, states and accessible controls', async () => {
-    await i18n.changeLanguage('zh-CN');
+    await i18n.changeLanguage('en');
     const board = buildRoutingBoard(RAW, FILES);
     const draft = draftFromBoard(board);
     const html = renderToStaticMarkup(
@@ -84,11 +84,11 @@ describe('routing board rendering', () => {
         onEditWeights: () => {},
       })
     );
-    expect(html).toContain('请求进入');
-    expect(html).toContain('首选');
-    expect(html).toContain('备用 1');
-    expect(html).toContain('正在承接请求');
-    expect(html).toContain('整层不可用时转入下一层');
+    expect(html).toContain('Request in');
+    expect(html).toContain('Preferred');
+    expect(html).toContain('Fallback 1');
+    expect(html).toContain('Serving requests');
+    expect(html).toContain('Falls to the next tier when the whole tier is unavailable');
     expect(html).toContain('main@example.com');
     expect(html).toContain('aria-haspopup="menu"');
     // Runtime-only credentials show a lock instead of a drag handle and are not draggable.
@@ -97,7 +97,7 @@ describe('routing board rendering', () => {
   });
 
   test('API keys show their configured disabled state; only enabled ones note missing cooldowns', async () => {
-    await i18n.changeLanguage('zh-CN');
+    await i18n.changeLanguage('en');
     const board = buildRoutingBoard(RAW, FILES);
     const draft = draftFromBoard(board);
     const html = renderToStaticMarkup(
@@ -121,22 +121,22 @@ describe('routing board rendering', () => {
 
     // Disabled in configuration: reliable, so marked and dimmed, with no cooldown note.
     const disabledKey = cardMarkup(html, 'key:claude:0:0');
-    expect(disabledKey).toContain('已停用');
-    expect(disabledKey).not.toContain('无冷却信息');
+    expect(disabledKey).toContain('Disabled');
+    expect(disabledKey).not.toContain('No cooldown info');
     expect(cardState('key:claude:0:0')).toBe('disabled');
 
     // Enabled API key: normal; the missing-runtime-state note lives in its tooltip, not inline.
     const enabledKey = cardMarkup(html, 'key:codex:0:0');
     const cardTitle = (key: string) =>
       html.match(new RegExp(`title="([^"]*)" data-member-key="${key}"`))?.[1] ?? '';
-    expect(cardTitle('key:codex:0:0')).toContain('无冷却信息');
-    expect(enabledKey).not.toContain('无冷却信息');
-    expect(cardTitle('key:claude:0:0')).not.toContain('无冷却信息');
-    expect(enabledKey).not.toContain('已停用');
+    expect(cardTitle('key:codex:0:0')).toContain('No cooldown info');
+    expect(enabledKey).not.toContain('No cooldown info');
+    expect(cardTitle('key:claude:0:0')).not.toContain('No cooldown info');
+    expect(enabledKey).not.toContain('Disabled');
     expect(cardState('key:codex:0:0')).toBe('serving');
 
     // Credentials report real runtime state and never carry the note.
-    expect(cardMarkup(html, 'cred:main.json')).not.toContain('无冷却信息');
+    expect(cardMarkup(html, 'cred:main.json')).not.toContain('No cooldown info');
     const card = readFileSync('src/features/routing/components/MemberCard.tsx', 'utf8');
     expect(card).toContain("const muted = state === 'disabled' || state === 'ineligible';");
   });

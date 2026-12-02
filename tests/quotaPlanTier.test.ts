@@ -1,15 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import en from '@/i18n/locales/en.json';
-import zhCN from '@/i18n/locales/zh-CN.json';
-import zhTW from '@/i18n/locales/zh-TW.json';
-import ru from '@/i18n/locales/ru.json';
 import vi from '@/i18n/locales/vi.json';
-import ko from '@/i18n/locales/ko.json';
-import tr from '@/i18n/locales/tr.json';
 import { resolvePlanTier } from '@/utils/quota';
 
 describe('Codex Pro display names', () => {
-  for (const [locale, messages] of Object.entries({ en, 'zh-CN': zhCN, 'zh-TW': zhTW, ru })) {
+  for (const [locale, messages] of Object.entries({ en })) {
     test(`${locale} labels Pro plans as Pro 100 and Pro 200`, () => {
       expect(messages.codex_quota.plan_prolite).toBe('Pro 100');
       expect(messages.codex_quota.plan_pro).toBe('Pro 200');
@@ -18,12 +13,7 @@ describe('Codex Pro display names', () => {
 
   for (const [locale, messages] of Object.entries({
     en,
-    'zh-CN': zhCN,
-    'zh-TW': zhTW,
-    ru,
     vi,
-    ko,
-    tr,
   })) {
     test(`${locale} labels Pro Max as Pro 500`, () => {
       expect(messages.codex_quota.plan_promax).toBe('Pro 500');

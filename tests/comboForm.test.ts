@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  comboCanSubmit,
-  comboStrategyLabelKey,
-} from '../src/features/routing/comboBuilder';
+import { comboCanSubmit, comboStrategyLabelKey } from '../src/features/routing/comboBuilder';
 
 describe('comboCanSubmit', () => {
   test('false when no members', () => {

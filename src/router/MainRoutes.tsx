@@ -15,6 +15,7 @@ import { PluginStorePage } from '@/features/plugins/PluginStorePage';
 import { ConfigPage } from '@/features/config/ConfigPage';
 import { LogsPage } from '@/features/logs/LogsPage';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
+import { HeadroomPage } from '@/features/analytics/HeadroomPage';
 import { SystemPage } from '@/pages/SystemPage';
 import { useAuthStore } from '@/stores';
 
@@ -37,6 +38,7 @@ const createMainRoutes = (supportsPlugin: boolean) => [
   { path: '/api-manager/combos', element: <Navigate to="/routing" replace /> },
   { path: '/api-manager/combos/*', element: <Navigate to="/routing" replace /> },
   { path: '/analytics', element: <AnalyticsPage /> },
+  { path: '/headroom', element: <HeadroomPage /> },
   { path: '/quota', element: <QuotaPage /> },
   ...(supportsPlugin
     ? [

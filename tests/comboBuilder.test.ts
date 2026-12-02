@@ -47,7 +47,11 @@ const FILES: AuthFileItem[] = [
 
 const catalog: RoutingModelCatalog = {
   channels: { codex: ['gpt-5', 'gpt-5-mini'], claude: ['claude-sonnet'] },
-  credentials: { 'main.json': ['gpt-5'], 'alt.json': ['gpt-5-codex'], 'claude.json': ['claude-opus'] },
+  credentials: {
+    'main.json': ['gpt-5'],
+    'alt.json': ['gpt-5-codex'],
+    'claude.json': ['claude-opus'],
+  },
 };
 
 const board = () => buildRoutingBoard(RAW, FILES);
@@ -108,7 +112,9 @@ describe('comboBuilder', () => {
     expect(forced).toContain('oc/gpt-5-mini');
     expect(forced).not.toContain('gpt-5-mini');
 
-    expect(comboModelsForProviderType(FILES, 'codex', null, catalog, false).length).toBeGreaterThan(0);
+    expect(comboModelsForProviderType(FILES, 'codex', null, catalog, false).length).toBeGreaterThan(
+      0
+    );
   });
 
   test('legacy provider options skip disabled members', () => {

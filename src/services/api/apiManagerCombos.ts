@@ -41,6 +41,10 @@ export interface ComboOptions {
   sticky_round_robin_limit: number;
   skip_cooldown: boolean;
   cost_basis: string;
+  /** Account pick for members without a pinned credential; '' follows routing.strategy. */
+  credential_strategy?: '' | 'round-robin' | 'fill-first' | 'most-quota' | 'weighted';
+  /** Fail over when a tool turn is answered with a short summary and no tool call. */
+  stall_failover?: boolean;
 }
 
 export interface ApiManagerComboRecentRequest {
@@ -75,7 +79,7 @@ export interface ApiManagerCombo {
 
 /** Create body: mirrors the create handler bind struct. */
 export interface CreateComboInput {
-  /** Model id clients request; empty lets the backend derive a slug from name. Fixed after create. */
+  /** Model id clients request; empty lets the backend derive a slug from name. A changed id on update renames the combo and its key ACL entries. */
   id?: string;
   name: string;
   strategy: string;
@@ -86,6 +90,7 @@ export interface CreateComboInput {
 
 /** Update body: all fields optional (PUT handler bind struct). */
 export interface UpdateComboInput {
+  id?: string;
   name?: string;
   strategy?: string;
   enabled?: boolean;

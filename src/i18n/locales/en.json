@@ -116,7 +116,8 @@
     "system_info": "System Information",
     "api_manager": "API Manager",
     "combos": "Model Combos",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "headroom": "Headroom"
   },
   "nav_groups": {
     "operate": "Operate",
@@ -140,7 +141,8 @@
     "system_info": "Runtime & diagnostics",
     "api_manager": "Managed client API keys",
     "combos": "Multi-model routing combos",
-    "analytics": "Usage & cost"
+    "analytics": "Usage & cost",
+    "headroom": "Token compression"
   },
   "quick_start": {
     "title": "Quick Start",
@@ -1724,6 +1726,12 @@
     }
   },
   "quota_management": {
+    "stat_credentials": "Credentials",
+    "stat_loaded": "Loaded",
+    "stat_attention": "Needs attention",
+    "stat_providers": "Providers",
+    "accounts_title": "Accounts",
+    "accounts_desc": "Remaining quota per credential. Filter by provider or search by name.",
     "search_label": "Search accounts",
     "search_placeholder": "Search by filename or email",
     "search_empty_title": "No matching accounts",
@@ -2572,6 +2580,9 @@
   },
   "api_manager": {
     "keys": {
+      "stat_total": "Total keys",
+      "list_title": "Keys",
+      "list_desc": "Search, filter and manage each client key.",
       "title": "API Manager Keys",
       "subtitle": "Managed client API keys with access control.",
       "create": "Create key",
@@ -2771,18 +2782,33 @@
       "strategy_fill_first": "Fill first",
       "strategy_least_used": "Least used",
       "strategy_cost_optimized": "Cost optimized",
-      "help_name": "<p><b>Name</b> is a display label. Clients request the combo by its <b>ID</b> (e.g. <code>coding-medium</code>), which is fixed after creation.</p>",
+      "help_name": "<p><b>Name</b> is a display label. Clients request the combo by its <b>ID</b> (e.g. <code>coding-medium</code>), renaming it updates API key access; clients using the old id must switch.</p>",
       "help_strategy": "<p><b>Strategy</b> chooses how members are picked.</p><ul><li><b>Priority</b> — highest priority first</li><li><b>Round-robin</b> — rotate evenly</li><li><b>Weighted</b> — by weight</li><li><b>Failover</b> — next on failure</li></ul>",
       "help_members": "<p>Add at least one step: provider type → model → account.</p>",
       "help_provider": "<p>Auth provider family (Codex, Claude, Gemini, …).</p>",
       "help_model": "<p>Model id from the catalog for the selected provider.</p>",
       "help_account": "<p>Pin a credential, or leave <b>Auto</b> to pick at runtime.</p>",
       "help_sticky_limit": "<p>How many consecutive round-robin hits stick to the same member. <b>0</b> = off.</p>",
-      "help_skip_cooldown": "<p>When on, ignore provider cooldown and retry sooner.</p>",
-      "help_cost_basis": "<p>Optional cost reference used by cost-optimized strategy.</p>"
+      "help_skip_cooldown": "<p>When on, members whose accounts are all disabled or cooling down are skipped before picking, so the request goes straight to a usable member.</p>",
+      "help_cost_basis": "<p>Optional cost reference used by cost-optimized strategy.</p>",
+      "credential_strategy": "Account selection",
+      "help_credential_strategy": "<p>How a member without a pinned account picks among accounts that serve its model.</p><ul><li><b>Server default</b>: follows routing.strategy in config.yaml (fill-first on this server).</li><li><b>Round-robin</b>: rotates accounts on every request.</li><li><b>Most quota left</b>: picks the account whose tightest quota window has the most left (polled every 5 minutes); accounts without quota data rotate.</li><li><b>Fill-first</b>: uses the first account until it is exhausted or cooling down.</li><li><b>Weighted</b>: rotates by each account's weight field.</li></ul>",
+      "credential_strategy_default": "Server default",
+      "credential_strategy_round-robin": "Round-robin",
+      "credential_strategy_most-quota": "Most quota left",
+      "credential_strategy_fill-first": "Fill-first",
+      "credential_strategy_weighted": "Weighted",
+      "stall_failover": "Fail over on agent stall",
+      "help_stall_failover": "<p>When a member answers a tool turn (the last message is a tool result) with a short summary and no tool call, try the next member. The start of the reply is held until it is clearly a tool call or a full answer. If every member stalls, the last reply is returned.</p>"
     }
   },
   "analytics": {
+    "key_hours": "Hours of day by API key",
+    "key_hours_hint_avg": "Average requests per day for each local hour in the selected dates, each row against its own peak",
+    "key_hours_hint_total": "Total requests for each local hour in the selected dates, each row against its own peak",
+    "key_hours_avg": "Avg/day",
+    "key_hours_total": "Total",
+    "key_hours_peak": "Peak",
     "title": "Analytics",
     "description": "Usage, tokens and cost across providers, models and API keys.",
     "meta_requests": "{{count}} requests",
@@ -2847,7 +2873,26 @@
     "weekday_thu": "Thu",
     "weekday_fri": "Fri",
     "weekday_sat": "Sat",
-    "weekday_sun": "Sun"
+    "weekday_sun": "Sun",
+    "headroom": {
+      "title": "Headroom compression",
+      "description": "Requests sent through phoenix code --headroom (port 8318)",
+      "sent": "Sent",
+      "saved": "Saved",
+      "before": "Before compression",
+      "after_sub": "{{value}} sent upstream",
+      "compressed": "Compressed",
+      "passthrough_sub": "+{{count}} passthrough calls",
+      "overhead": "Avg overhead",
+      "overhead_sub": "compression time per request",
+      "daily": "Tokens per day",
+      "transforms": "Transforms applied",
+      "by_model": "By model",
+      "load_error": "Failed to load Headroom stats",
+      "not_configured": "Not configured: set claude-code-router.headroom-log to the Headroom --log-file path."
+    },
+    "date_from": "From date",
+    "date_to": "To date"
   },
   "oauth_extra": {
     "title": "Custom models",

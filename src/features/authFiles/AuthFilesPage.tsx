@@ -66,7 +66,9 @@ import {
 import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
 import styles from './AuthFilesPage.module.scss';
 
-const DEFAULT_REGULAR_PAGE_SIZE = 9;
+const DEFAULT_REGULAR_PAGE_SIZE = 12;
+/** The previous regular default; saved UI state still holding it moves to the new default. */
+const OLD_REGULAR_PAGE_SIZE = 9;
 const DEFAULT_COMPACT_PAGE_SIZE = 12;
 const SKELETON_CARD_COUNT = 6;
 /** 首屏卡片级联入场总预算，与 useRevealGroup 同一 360ms 语汇。 */
@@ -114,7 +116,7 @@ export function AuthFilesPage({
     regular: DEFAULT_REGULAR_PAGE_SIZE,
     compact: DEFAULT_COMPACT_PAGE_SIZE,
   });
-  const [pageSizeInput, setPageSizeInput] = useState('9');
+  const [pageSizeInput, setPageSizeInput] = useState(String(DEFAULT_REGULAR_PAGE_SIZE));
   const [viewMode, setViewMode] = useState<'diagram' | 'list'>('list');
   const [sortMode, setSortMode] = useState<AuthFilesSortMode>('default');
   const [uiStateHydrated, setUiStateHydrated] = useState(false);
@@ -264,10 +266,14 @@ export function AuthFilesPage({
         typeof persisted.pageSize === 'number' && Number.isFinite(persisted.pageSize)
           ? clampCardPageSize(persisted.pageSize)
           : null;
-      const regularPageSize =
+      const savedRegularPageSize =
         typeof persisted.regularPageSize === 'number' && Number.isFinite(persisted.regularPageSize)
           ? clampCardPageSize(persisted.regularPageSize)
           : (legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE);
+      const regularPageSize =
+        savedRegularPageSize === OLD_REGULAR_PAGE_SIZE
+          ? DEFAULT_REGULAR_PAGE_SIZE
+          : savedRegularPageSize;
       const compactPageSize =
         typeof persisted.compactPageSize === 'number' && Number.isFinite(persisted.compactPageSize)
           ? clampCardPageSize(persisted.compactPageSize)

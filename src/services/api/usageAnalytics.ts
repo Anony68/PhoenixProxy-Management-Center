@@ -16,6 +16,8 @@ export interface UsageStats {
 /** One aggregated row; only the grouping fields of its section are set. */
 export interface UsageAnalyticsRow extends UsageStats {
   date?: string;
+  /** Viewer-local hour of day (0-23), set only in hourly sections. */
+  hour?: number;
   model?: string;
   provider?: string;
   auth_id?: string;
@@ -46,6 +48,8 @@ export interface UsageAnalytics {
   by_service_tier: UsageAnalyticsRow[];
   daily_by_model: UsageAnalyticsRow[];
   daily_by_provider: UsageAnalyticsRow[];
+  /** api_key_id × hour; missing on servers older than this field. */
+  hourly_by_api_key?: UsageAnalyticsRow[];
 }
 
 export interface UsageAnalyticsQuery {
@@ -106,4 +110,36 @@ export const usageEventsApi = {
   list: (query: UsageEventsQuery) =>
     apiClient.get<UsageEventsPage>('/observability/usage/events', { params: query }),
   clear: () => apiClient.delete<{ ok: boolean }>('/observability/usage/events'),
+};
+
+/** Mirrors headroomStats in internal/api/handlers/management/headroom_stats.go. */
+export interface HeadroomStats {
+  date?: string;
+  model?: string;
+  requests: number;
+  compressed_requests: number;
+  tokens_before: number;
+  tokens_after: number;
+  tokens_saved: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  savings_pct: number;
+  avg_optimize_ms: number;
+}
+
+/** Aggregated Headroom proxy request log; enabled is false when claude-code-router.headroom-log is unset. */
+export interface HeadroomStatsResponse {
+  enabled: boolean;
+  from: string;
+  to: string;
+  passthrough_requests: number;
+  summary: HeadroomStats;
+  daily: HeadroomStats[];
+  by_model: HeadroomStats[];
+  transforms: Record<string, number>;
+}
+
+export const headroomStatsApi = {
+  get: (query: Omit<UsageAnalyticsQuery, 'api_key_ids'>) =>
+    apiClient.get<HeadroomStatsResponse>('/observability/headroom/stats', { params: query }),
 };

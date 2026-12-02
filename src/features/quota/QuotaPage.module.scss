@@ -1,7 +1,7 @@
 @use '../../styles/mixins' as *;
 
 /* ============================================================
- * 额度页壳层：纯布局，视觉细节都在各组件的 colocated 模块里。
+ * Quota page shell: layout only; visual details live in each component's colocated module.
  * ============================================================ */
 
 .page {
@@ -12,16 +12,9 @@
   min-width: 0;
 }
 
-/* ---------- 工作区（tabs + 网格 + 分页） ---------- */
+/* ---------- Accounts section (tabs + grid + pagination) ---------- */
 
-.workbench {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-/* 提供商导航独占一行，保留原生横向滚动。 */
+/* Provider tabs get their own row and keep native horizontal scrolling. */
 
 .tabsRow {
   display: flex;
@@ -183,9 +176,9 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- 卡片网格 ----------
- * 列宽由 CSS 决定（不再用 JS 测量）：额度卡承载水位条，取 340px 下限，
- * 与认证文件页配额模式（.gridQuota）同一档。 */
+/* ---------- Card grid ----------
+ * CSS sets the column width (no JS measuring): quota cards hold meters, so 340px minimum,
+ * the same step as the auth files quota mode (.gridQuota). */
 
 .grid {
   display: grid;
@@ -194,7 +187,7 @@
   align-items: stretch;
 }
 
-/* ---------- 分页 ---------- */
+/* ---------- Pagination ---------- */
 
 .pagination {
   display: flex;

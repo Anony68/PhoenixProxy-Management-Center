@@ -216,7 +216,9 @@ describe('deriveAuthFileIdentity with a user label', () => {
   });
 
   test('falls back to the file name when there is no email', () => {
-    const identity = deriveAuthFileIdentity(authFile({ name: 'kimi-1.json', displayLabel: 'Kimi 1' }));
+    const identity = deriveAuthFileIdentity(
+      authFile({ name: 'kimi-1.json', displayLabel: 'Kimi 1' })
+    );
     expect(identity.primary).toBe('Kimi 1');
     expect(identity.secondary).toBe('kimi-1');
   });

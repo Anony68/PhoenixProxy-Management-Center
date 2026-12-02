@@ -23,6 +23,7 @@ import {
   IconSidebarDashboard,
   IconSidebarLogs,
   IconSidebarAnalytics,
+  IconSidebarCompress,
   IconSidebarOauth,
   IconSidebarPlugins,
   IconSidebarProviders,
@@ -69,6 +70,7 @@ const sidebarIcons: Record<string, ReactNode> = {
   config: <IconSidebarConfig size={18} />,
   logs: <IconSidebarLogs size={18} />,
   analytics: <IconSidebarAnalytics size={18} />,
+  compress: <IconSidebarCompress size={18} />,
   system: <IconSidebarSystem size={18} />,
 };
 
@@ -653,6 +655,12 @@ export function MainLayout() {
           labelKey: 'nav.analytics',
           metaKey: 'nav_meta.analytics',
           icon: sidebarIcons.analytics,
+        },
+        {
+          path: '/headroom',
+          labelKey: 'nav.headroom',
+          metaKey: 'nav_meta.headroom',
+          icon: sidebarIcons.compress,
         },
         {
           path: '/quota',

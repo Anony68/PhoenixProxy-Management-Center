@@ -63,7 +63,11 @@ const DEFAULT_OPTIONS: ComboOptions = {
   sticky_round_robin_limit: 0,
   skip_cooldown: false,
   cost_basis: '',
+  credential_strategy: '',
+  stall_failover: false,
 };
+
+const CREDENTIAL_STRATEGIES = ['', 'round-robin', 'most-quota', 'fill-first', 'weighted'] as const;
 
 interface FormState {
   id: string | null;
@@ -318,7 +322,7 @@ export function CombosBoard({
     setSubmitting(true);
     try {
       const body: CreateComboInput = {
-        ...(form.id ? {} : { id: form.slug.trim() || slugifyComboName(form.name) }),
+        id: form.slug.trim() || (form.id ?? slugifyComboName(form.name)),
         name: form.name.trim(),
         strategy: form.strategy,
         enabled: form.enabled,
@@ -891,18 +895,16 @@ export function CombosBoard({
                   placeholder={t('api_manager.combos.name_placeholder')}
                 />
               </div>
-              {!form.id && (
-                <div className={styles.stepField}>
-                  <label className={styles.fieldLabel}>
-                    <span>{t('api_manager.combos.id')}</span>
-                  </label>
-                  <Input
-                    value={form.slug}
-                    onChange={(event) => patchForm({ slug: event.target.value })}
-                    placeholder={slugifyComboName(form.name) || 'coding-medium'}
-                  />
-                </div>
-              )}
+              <div className={styles.stepField}>
+                <label className={styles.fieldLabel}>
+                  <span>{t('api_manager.combos.id')}</span>
+                </label>
+                <Input
+                  value={form.slug}
+                  onChange={(event) => patchForm({ slug: event.target.value })}
+                  placeholder={form.id ?? (slugifyComboName(form.name) || 'coding-medium')}
+                />
+              </div>
               <div className={styles.stepField}>
                 <label className={styles.fieldLabel}>
                   <span>{t('api_manager.combos.strategy')}</span>
@@ -915,14 +917,6 @@ export function CombosBoard({
                 />
               </div>
               <div className={styles.headerThird}>
-                {form.id ? (
-                  <div className={styles.idField}>
-                    <span className={styles.idLabel}>{t('api_manager.combos.id')}</span>
-                    <code className={styles.idValue} title={form.id}>
-                      {form.id}
-                    </code>
-                  </div>
-                ) : null}
                 <label className={sheetForm.checkboxRow}>
                   <input
                     type="checkbox"
@@ -958,6 +952,47 @@ export function CombosBoard({
                       })
                     }
                   />
+                </div>
+                <div className={styles.stepField}>
+                  <label className={styles.fieldLabel}>
+                    <span>{t('api_manager.combos.credential_strategy')}</span>
+                    <FieldHelp html={t('api_manager.combos.help_credential_strategy')} />
+                  </label>
+                  <Select
+                    value={form.options.credential_strategy ?? ''}
+                    options={CREDENTIAL_STRATEGIES.map((value) => ({
+                      value,
+                      label: t(`api_manager.combos.credential_strategy_${value || 'default'}`),
+                    }))}
+                    onChange={(value) =>
+                      patchForm({
+                        options: {
+                          ...form.options,
+                          credential_strategy: value as ComboOptions['credential_strategy'],
+                        },
+                      })
+                    }
+                    ariaLabel={t('api_manager.combos.credential_strategy')}
+                  />
+                </div>
+                <div className={styles.stepField}>
+                  <label className={styles.fieldLabel}>
+                    <span>{t('api_manager.combos.stall_failover')}</span>
+                    <FieldHelp html={t('api_manager.combos.help_stall_failover')} />
+                  </label>
+                  <label className={`${sheetForm.checkboxRow} ${styles.checkField}`}>
+                    <input
+                      type="checkbox"
+                      className={sheetForm.checkboxBox}
+                      checked={form.options.stall_failover ?? false}
+                      onChange={(event) =>
+                        patchForm({
+                          options: { ...form.options, stall_failover: event.target.checked },
+                        })
+                      }
+                      aria-label={t('api_manager.combos.stall_failover')}
+                    />
+                  </label>
                 </div>
                 <div className={styles.stepField}>
                   <label className={styles.fieldLabel}>

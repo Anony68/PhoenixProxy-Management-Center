@@ -17,39 +17,20 @@ import {
   ActivityHeatmap,
   BarList,
   DonutChart,
+  KeyHourHeatmap,
   StackedAreaChart,
   TrendChart,
   type AreaSeries,
+  type KeyHourRow,
 } from './charts';
-import { compactNumber, formatUsd } from './format';
+import { RANGES, compactNumber, dateKeysBetween, dayKeys, formatUsd, parseDateKey } from './format';
 import styles from './AnalyticsPage.module.scss';
-
-const RANGES = [
-  { id: '1d', days: 1 },
-  { id: '7d', days: 7 },
-  { id: '14d', days: 14 },
-  { id: '30d', days: 30 },
-] as const;
-type RangeId = (typeof RANGES)[number]['id'];
 
 const TOP_SERIES = 5;
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 function totalTokens(row: { tokens_in: number; tokens_out: number }) {
   return row.tokens_in + row.tokens_out;
-}
-
-/** Local calendar days covering the range, oldest first, as YYYY-MM-DD. */
-function dayKeys(days: number): string[] {
-  const out: string[] = [];
-  const now = new Date();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    out.push(`${d.getFullYear()}-${m}-${day}`);
-  }
-  return out;
 }
 
 type SortKey = 'requests' | 'tokens' | 'cost' | 'latency';
@@ -177,6 +158,31 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
   );
 }
 
+/**
+ * Groups hourly rows per API key, busiest key first. Only rows whose date is in `dates` count;
+ * `divisor` turns the sum into a per-day average.
+ */
+function keyHourRows(
+  rows: UsageAnalyticsRow[],
+  keyName: (id?: string) => string,
+  dates: Set<string>,
+  divisor = 1
+): KeyHourRow[] {
+  const byKey = new Map<string, KeyHourRow>();
+  for (const r of rows) {
+    if (r.hour === undefined || r.hour < 0 || r.hour > 23 || !dates.has(r.date ?? '')) continue;
+    const id = r.api_key_id ?? '';
+    let row = byKey.get(id);
+    if (!row) {
+      row = { name: keyName(r.api_key_id), hours: new Array(24).fill(0), total: 0 };
+      byKey.set(id, row);
+    }
+    row.hours[r.hour] += r.requests / divisor;
+    row.total += r.requests / divisor;
+  }
+  return [...byKey.values()].sort((a, b) => b.total - a.total);
+}
+
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className={styles.mini}>
@@ -189,24 +195,35 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 export function AnalyticsPage() {
   const { t } = useTranslation();
   const revealRef = useRevealGroup<HTMLDivElement>();
-  const [range, setRange] = useState<RangeId>('7d');
+  const [fromDay, setFromDay] = useState(() => dayKeys(7)[0]);
+  const [toDay, setToDay] = useState(() => dayKeys(1)[0]);
   const [keyFilter, setKeyFilter] = useState('');
   const [keys, setKeys] = useState<ApiManagerKey[]>([]);
   const [data, setData] = useState<UsageAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [keyHourAvg, setKeyHourAvg] = useState(true);
 
-  const days = RANGES.find((r) => r.id === range)?.days ?? 7;
+  const labels = useMemo(() => dateKeysBetween(fromDay, toDay), [fromDay, toDay]);
+  // Usage events are kept for 30 days, so older dates cannot be picked.
+  const retentionDays = useMemo(() => dayKeys(30), []);
+  const setPreset = (days: number) => {
+    const keys = dayKeys(days);
+    setFromDay(keys[0]);
+    setToDay(keys[keys.length - 1]);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     const now = new Date();
-    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
+    const from = parseDateKey(fromDay);
+    const endOfTo = parseDateKey(toDay);
+    endOfTo.setDate(endOfTo.getDate() + 1);
     try {
       const res = await usageAnalyticsApi.get({
         from: from.toISOString(),
-        to: now.toISOString(),
+        to: new Date(Math.min(endOfTo.getTime() - 1, now.getTime())).toISOString(),
         api_key_ids: keyFilter || undefined,
         tz_offset: -now.getTimezoneOffset(),
       });
@@ -216,7 +233,7 @@ export function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, [days, keyFilter, t]);
+  }, [fromDay, toDay, keyFilter, t]);
 
   useEffect(() => {
     void load();
@@ -244,7 +261,6 @@ export function AnalyticsPage() {
   const view = useMemo(() => {
     if (!data) return null;
     const s = data.summary;
-    const labels = dayKeys(days);
     const dailyMap = new Map(data.daily.map((d) => [d.date ?? '', d]));
     const trend = labels.map((label) => {
       const d = dailyMap.get(label);
@@ -313,7 +329,18 @@ export function AnalyticsPage() {
       providerCost: costItems(data.by_provider, (r) => providerName(r.provider)),
       keyCost: costItems(data.by_api_key, (r) => keyName(r.api_key_id)),
     };
-  }, [data, days, keyName, providerName, t]);
+  }, [data, labels, keyName, providerName, t]);
+
+  const keyHours = useMemo(
+    () =>
+      keyHourRows(
+        data?.hourly_by_api_key ?? [],
+        keyName,
+        new Set(labels),
+        keyHourAvg ? Math.max(1, labels.length) : 1
+      ),
+    [data, labels, keyHourAvg, keyName]
+  );
 
   const metaItems: PageMetaItem[] = view
     ? [
@@ -347,17 +374,42 @@ export function AnalyticsPage() {
         </div>
         <div className={styles.controls}>
           <div className={styles.segmented} role="group" aria-label={t('analytics.range')}>
-            {RANGES.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className={styles.segment}
-                data-active={range === r.id || undefined}
-                onClick={() => setRange(r.id)}
-              >
-                {t(`analytics.range_${r.id}`)}
-              </button>
-            ))}
+            {RANGES.map((r) => {
+              const keys = dayKeys(r.days);
+              const active = fromDay === keys[0] && toDay === keys[keys.length - 1];
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={styles.segment}
+                  data-active={active || undefined}
+                  onClick={() => setPreset(r.days)}
+                >
+                  {t(`analytics.range_${r.id}`)}
+                </button>
+              );
+            })}
+          </div>
+          <div className={styles.dateRange}>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={fromDay}
+              min={retentionDays[0]}
+              max={toDay}
+              onChange={(e) => e.target.value && setFromDay(e.target.value)}
+              aria-label={t('analytics.date_from')}
+            />
+            <span aria-hidden="true">→</span>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={toDay}
+              min={fromDay}
+              max={retentionDays[retentionDays.length - 1]}
+              onChange={(e) => e.target.value && setToDay(e.target.value)}
+              aria-label={t('analytics.date_to')}
+            />
           </div>
           <div className={styles.keySelect}>
             <Select
@@ -468,6 +520,47 @@ export function AnalyticsPage() {
               />
             </section>
           </div>
+
+          <section className={styles.card}>
+            <header className={styles.cardHead}>
+              <div>
+                <h2 className={styles.cardTitle}>{t('analytics.key_hours')}</h2>
+                <span className={styles.cardMeta}>
+                  {t(
+                    keyHourAvg ? 'analytics.key_hours_hint_avg' : 'analytics.key_hours_hint_total'
+                  )}
+                </span>
+              </div>
+              <div className={styles.controls}>
+                <div
+                  className={styles.segmented}
+                  role="group"
+                  aria-label={t('analytics.key_hours')}
+                >
+                  {([true, false] as const).map((avg) => (
+                    <button
+                      key={String(avg)}
+                      type="button"
+                      className={styles.segment}
+                      data-active={keyHourAvg === avg || undefined}
+                      onClick={() => setKeyHourAvg(avg)}
+                    >
+                      {t(avg ? 'analytics.key_hours_avg' : 'analytics.key_hours_total')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </header>
+            {keyHours.length === 0 ? (
+              <p className={styles.empty}>{t('analytics.no_data')}</p>
+            ) : (
+              <KeyHourHeatmap
+                rows={keyHours}
+                format={(v) => t('analytics.requests_sub', { count: Math.round(v * 10) / 10 })}
+                peakLabel={t('analytics.key_hours_peak')}
+              />
+            )}
+          </section>
 
           <div className={styles.splitWide}>
             <section className={styles.card}>

@@ -116,7 +116,8 @@
     "system_info": "Thông tin Hệ thống",
     "api_manager": "Trình quản lý API",
     "combos": "Tổ hợp mô hình",
-    "analytics": "Phân tích"
+    "analytics": "Phân tích",
+    "headroom": "Headroom"
   },
   "nav_groups": {
     "operate": "Vận hành",
@@ -140,7 +141,8 @@
     "system_info": "Runtime & chẩn đoán",
     "api_manager": "Khóa API khách được quản lý",
     "combos": "Tổ hợp định tuyến đa mô hình",
-    "analytics": "Lượng dùng & chi phí"
+    "analytics": "Lượng dùng & chi phí",
+    "headroom": "Nén token"
   },
   "quick_start": {
     "title": "Bắt đầu nhanh",
@@ -1680,6 +1682,12 @@
     "precise_save_recovery_required": "Không thể đọc lại kết quả lưu. Đã tạm dừng chỉnh sửa. Lưu lại để khôi phục mốc cơ sở của bản nháp, hoặc tải lại cấu hình."
   },
   "quota_management": {
+    "stat_credentials": "Credential",
+    "stat_loaded": "Đã tải",
+    "stat_attention": "Cần chú ý",
+    "stat_providers": "Provider",
+    "accounts_title": "Tài khoản",
+    "accounts_desc": "Quota còn lại của từng credential. Lọc theo provider hoặc tìm theo tên.",
     "title": "Quản lý Quota",
     "description": "Theo dõi trạng thái quota OAuth của credential Antigravity, Codex, Claude, Kimi và xAI.",
     "refresh_all_credentials": "Làm mới mọi credential",
@@ -2578,6 +2586,9 @@
   },
   "api_manager": {
     "keys": {
+      "stat_total": "Tổng số khóa",
+      "list_title": "Danh sách khóa",
+      "list_desc": "Tìm, lọc và quản lý từng khóa client.",
       "title": "Khóa Trình quản lý API",
       "subtitle": "Khóa API khách được quản lý kèm kiểm soát truy cập.",
       "create": "Tạo khóa",
@@ -2777,18 +2788,33 @@
       "strategy_fill_first": "Fill first",
       "strategy_least_used": "Ít dùng nhất",
       "strategy_cost_optimized": "Tối ưu chi phí",
-      "help_name": "<p><b>Tên</b> chỉ để hiển thị. Client gọi combo bằng <b>ID</b> (ví dụ <code>coding-medium</code>), ID cố định sau khi tạo.</p>",
+      "help_name": "<p><b>Tên</b> chỉ để hiển thị. Client gọi combo bằng <b>ID</b> (ví dụ <code>coding-medium</code>), Đổi ID sẽ tự cập nhật API key, nhưng client đang gọi ID cũ phải đổi theo.</p>",
       "help_strategy": "<p><b>Chiến lược</b> quyết định cách chọn bước.</p><ul><li><b>Ưu tiên</b> — priority cao trước</li><li><b>Round-robin</b> — xoay vòng</li><li><b>Theo trọng số</b> — theo weight</li><li><b>Failover</b> — chuyển khi lỗi</li></ul>",
       "help_members": "<p>Thêm ít nhất 1 bước: loại NCC → mô hình → tài khoản.</p>",
       "help_provider": "<p>Họ nhà cung cấp auth (Codex, Claude, Gemini, …).</p>",
       "help_model": "<p>Mã mô hình trong catalog theo loại đã chọn.</p>",
       "help_account": "<p>Ghim credential, hoặc <b>Tự chọn</b> khi chạy.</p>",
       "help_sticky_limit": "<p>Số lần round-robin liên tiếp giữ cùng member. <b>0</b> = tắt.</p>",
-      "help_skip_cooldown": "<p>Bật để bỏ thời gian chờ cooldown của provider.</p>",
-      "help_cost_basis": "<p>Tham chiếu chi phí cho chiến lược tối ưu cost.</p>"
+      "help_skip_cooldown": "<p>Bật để bỏ qua các thành viên có toàn bộ tài khoản đã tắt hoặc đang cooldown trước khi chọn, request đi thẳng tới thành viên dùng được.</p>",
+      "help_cost_basis": "<p>Tham chiếu chi phí cho chiến lược tối ưu cost.</p>",
+      "credential_strategy": "Chọn tài khoản",
+      "help_credential_strategy": "<p>Cách thành viên không gắn tài khoản cố định chọn giữa các tài khoản cùng phục vụ model.</p><ul><li><b>Theo server</b>: dùng routing.strategy trong config.yaml (server này đang là fill-first).</li><li><b>Xoay vòng</b>: đổi tài khoản ở mỗi request.</li><li><b>Dư quota nhất</b>: chọn tài khoản có cửa sổ quota chặt nhất còn nhiều nhất (cập nhật 5 phút/lần); tài khoản chưa có số quota sẽ xoay vòng.</li><li><b>Dùng hết rồi chuyển</b>: dùng tài khoản đầu tiên tới khi hết quota hoặc đang cooldown.</li><li><b>Theo trọng số</b>: xoay vòng theo trường weight của từng tài khoản.</li></ul>",
+      "credential_strategy_default": "Theo server",
+      "credential_strategy_round-robin": "Xoay vòng",
+      "credential_strategy_most-quota": "Dư quota nhất",
+      "credential_strategy_fill-first": "Dùng hết rồi chuyển",
+      "credential_strategy_weighted": "Theo trọng số",
+      "stall_failover": "Chuyển model khi agent dừng giữa chừng",
+      "help_stall_failover": "<p>Khi một thành viên trả lời lượt tool (tin nhắn cuối là kết quả tool) bằng một đoạn tóm tắt ngắn mà không gọi tool, chuyển sang thành viên kế tiếp. Phần đầu câu trả lời được giữ lại tới khi rõ là gọi tool hoặc câu trả lời đầy đủ. Nếu mọi thành viên đều dừng, trả về câu trả lời cuối.</p>"
     }
   },
   "analytics": {
+    "key_hours": "Giờ hoạt động theo API key",
+    "key_hours_hint_avg": "Số request trung bình mỗi ngày theo giờ địa phương trong khoảng ngày đã chọn ở trên, mỗi hàng so với đỉnh của chính nó",
+    "key_hours_hint_total": "Tổng số request theo giờ địa phương trong khoảng ngày đã chọn ở trên, mỗi hàng so với đỉnh của chính nó",
+    "key_hours_avg": "TB/ngày",
+    "key_hours_total": "Tổng",
+    "key_hours_peak": "Cao điểm",
     "title": "Phân tích",
     "description": "Lượng dùng, token và chi phí theo provider, model và API key.",
     "meta_requests": "{{count}} request",
@@ -2853,7 +2879,26 @@
     "weekday_thu": "T5",
     "weekday_fri": "T6",
     "weekday_sat": "T7",
-    "weekday_sun": "CN"
+    "weekday_sun": "CN",
+    "headroom": {
+      "title": "Nén Headroom",
+      "description": "Request đi qua phoenix code --headroom (port 8318)",
+      "sent": "Gửi đi",
+      "saved": "Tiết kiệm",
+      "before": "Trước khi nén",
+      "after_sub": "{{value}} gửi upstream",
+      "compressed": "Đã nén",
+      "passthrough_sub": "+{{count}} lệnh đi thẳng",
+      "overhead": "Thời gian nén TB",
+      "overhead_sub": "mỗi request",
+      "daily": "Token theo ngày",
+      "transforms": "Phép nén đã dùng",
+      "by_model": "Theo model",
+      "load_error": "Không tải được thống kê Headroom",
+      "not_configured": "Chưa cấu hình: đặt claude-code-router.headroom-log trỏ tới file --log-file của Headroom."
+    },
+    "date_from": "Từ ngày",
+    "date_to": "Đến ngày"
   },
   "oauth_extra": {
     "title": "Model tự thêm",
