@@ -35,6 +35,11 @@ export interface ApiManagerKey {
   daily_usage_limit_usd: number | null;
   weekly_usage_limit_usd: number | null;
   usage_limit_enabled: boolean;
+  /** Daily token limit per combo id; combos not listed are unlimited. */
+  combo_daily_token_limits: Record<string, number>;
+  /** Only on list responses; absent when usage cannot be loaded. */
+  combo_tokens_today?: Record<string, number>;
+  combo_boosts?: Record<string, { percent: number; expires_at: string }>;
   max_devices: number | null;
   ip_allowlist: string[];
   access_schedule: AccessSchedule;
@@ -65,6 +70,7 @@ export interface CreateApiManagerKeyInput {
   max_requests_per_day?: number | null;
   daily_usage_limit_usd?: number | null;
   weekly_usage_limit_usd?: number | null;
+  combo_daily_token_limits?: Record<string, number> | null;
   max_devices?: number | null;
   /** RFC3339 string. */
   expires_at?: string | null;
@@ -118,6 +124,9 @@ export const apiManagerKeysApi = {
 
   update: (id: string, input: UpdateApiManagerKeyInput) =>
     apiClient.patch<ApiManagerKey>(`${PATH}/${id}`, input),
+
+  setComboBoost: (id: string, combo: string, percent: number) =>
+    apiClient.put(`${PATH}/${id}/combo-boosts/${encodeURIComponent(combo)}`, { percent }),
 
   revoke: (id: string) => apiClient.post<{ ok: boolean }>(`${PATH}/${id}/revoke`),
 

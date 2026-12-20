@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { parseComboLimit } from '@/features/apiManager/comboLimits';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { Button } from '@/components/ui/Button';
 import { Collapsible } from '@/components/ui/Collapsible';
@@ -77,6 +78,7 @@ interface FormState {
   enabled: boolean;
   members: ComboMember[];
   options: ComboOptions;
+  dailyTokenLimit: string;
 }
 
 const emptyForm = (): FormState => ({
@@ -87,6 +89,7 @@ const emptyForm = (): FormState => ({
   enabled: true,
   members: [],
   options: { ...DEFAULT_OPTIONS },
+  dailyTokenLimit: '',
 });
 
 const formFromCombo = (combo: ApiManagerCombo): FormState => ({
@@ -97,6 +100,7 @@ const formFromCombo = (combo: ApiManagerCombo): FormState => ({
   enabled: combo.enabled,
   members: (combo.members ?? []).map((m) => ({ ...m })),
   options: { ...DEFAULT_OPTIONS, ...combo.options },
+  dailyTokenLimit: String(combo.options?.daily_token_limit || ''),
 });
 
 export interface CombosBoardProps {
@@ -313,6 +317,11 @@ export function CombosBoard({
       showNotification(t('api_manager.combos.name_required'), 'error');
       return;
     }
+    const dailyTokenLimit = parseComboLimit(form.dailyTokenLimit);
+    if (!dailyTokenLimit.ok) {
+      showNotification(t('api_manager.keys.combo_daily_token_limit_invalid'), 'error');
+      return;
+    }
     const members = form.members.filter((m) => m.model.trim());
     if (members.length === 0) {
       showNotification(t('api_manager.combos.members_required'), 'error');
@@ -327,7 +336,7 @@ export function CombosBoard({
         strategy: form.strategy,
         enabled: form.enabled,
         members,
-        options: form.options,
+        options: { ...form.options, daily_token_limit: dailyTokenLimit.value ?? 0 },
       };
       const result = form.id
         ? await apiManagerCombosApi.update(form.id, body)
@@ -929,6 +938,17 @@ export function CombosBoard({
                   </span>
                 </label>
               </div>
+            </div>
+
+            <div className={styles.stepField}>
+              <Input
+                label={t('api_manager.combos.daily_token_limit')}
+                hint={t('api_manager.combos.daily_token_limit_hint')}
+                inputMode="numeric"
+                value={form.dailyTokenLimit}
+                placeholder={t('api_manager.keys.combo_daily_token_limit_placeholder')}
+                onChange={(event) => patchForm({ dailyTokenLimit: event.target.value })}
+              />
             </div>
 
             {useSteppedBuilder ? renderSteppedBuilder() : renderFallbackMembers()}

@@ -45,6 +45,8 @@ export interface ComboOptions {
   credential_strategy?: '' | 'round-robin' | 'fill-first' | 'most-quota' | 'weighted';
   /** Fail over when a tool turn is answered with a short summary and no tool call. */
   stall_failover?: boolean;
+  /** Default daily token limit per key; zero or omitted means unlimited. */
+  daily_token_limit?: number;
 }
 
 export interface ApiManagerComboRecentRequest {

@@ -353,6 +353,57 @@
   font-size: 12px;
 }
 
+.comboUsage {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  max-width: 760px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.comboUsageItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+
+  dd {
+    margin: 0;
+  }
+
+  &[data-reached] dd {
+    color: var(--danger-color);
+  }
+}
+
+.comboUsageMeter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  flex-basis: 100%;
+  color: var(--text-secondary);
+}
+
+.comboUsageActions {
+  flex-basis: 100%;
+}
+
+.comboBoostActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .metaDot {
   width: 3px;
   height: 3px;
@@ -697,5 +748,149 @@
   &:hover {
     color: var(--text-primary);
     background: color-mix(in srgb, var(--border-color) 35%, transparent);
+  }
+}
+
+.comboLimits {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.comboLimitsTitle,
+.comboLimitsHint,
+.comboLimitsEmpty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.comboLimitsTitle {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.comboLimitsHint,
+.comboLimitsEmpty {
+  color: var(--text-secondary);
+}
+
+.comboLimitsHint {
+  margin-top: 4px;
+}
+
+.comboLimitList {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.comboLimitRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 0 12px;
+  padding: 8px 12px;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.comboLimitName {
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.comboLimitControl {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.comboLimitInputWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.comboLimitInputWrap .comboLimitInput {
+  height: 44px;
+  padding-inline-end: 92px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.comboLimitRowInvalid .comboLimitInput {
+  border-color: var(--danger-color);
+}
+
+.comboLimitUnit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 12px;
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.comboLimitClear {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+}
+
+.comboLimitError {
+  grid-column: 2;
+  margin: 0;
+  color: var(--danger-color);
+  font-size: 12px;
+  line-height: 1.5;
+
+  &:not(:empty) {
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .comboLimitRow {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+
+  .comboLimitName {
+    margin-bottom: 4px;
+  }
+
+  .comboLimitError {
+    grid-column: 1;
   }
 }

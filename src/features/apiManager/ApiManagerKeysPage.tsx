@@ -31,6 +31,7 @@ import {
   apiManagerCombosApi,
   apiManagerKeysApi,
   type AccessSchedule,
+  type ApiManagerCombo,
   type ApiManagerKey,
   type ApiManagerKeyUsage,
   type ApiManagerKeyUsageBucket,
@@ -46,7 +47,18 @@ import { useConfigStore, useNotificationStore } from '@/stores';
 import type { RoutingBoard, RoutingModelCatalog } from '@/types/routing';
 import { getErrorMessage } from '@/utils/helpers';
 import { copyToClipboard } from '@/utils/clipboard';
-import { formatCompactNumber } from '@/utils/format';
+import { formatCompactNumber, formatPercent } from '@/utils/format';
+import { Meter } from '@/features/dashboard/components/Meter';
+import {
+  boostedComboLimit,
+  COMBO_BOOST_PERCENTS,
+  comboLimitBody,
+  type ComboUsageRow,
+  comboUsageRows,
+  formatComboLimit,
+  limitCombos,
+  parseComboLimit,
+} from './comboLimits';
 import {
   collectModelOptions,
   neededChannels,
@@ -88,6 +100,7 @@ interface KeyFormState {
   max_requests_per_minute: string;
   max_requests_per_day: string;
   daily_usage_limit_usd: string;
+  combo_daily_token_limits: Record<string, string>;
   weekly_usage_limit_usd: string;
   max_devices: string;
   usage_limit_enabled: boolean;
@@ -111,6 +124,7 @@ function emptyForm(): KeyFormState {
     max_requests_per_minute: '',
     max_requests_per_day: '',
     daily_usage_limit_usd: '',
+    combo_daily_token_limits: {},
     weekly_usage_limit_usd: '',
     max_devices: '',
     usage_limit_enabled: false,
@@ -121,7 +135,7 @@ function emptyForm(): KeyFormState {
   };
 }
 
-function formFromKey(key: ApiManagerKey): KeyFormState {
+function formFromKey(key: ApiManagerKey, locale: string): KeyFormState {
   const numStr = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n));
   return {
     name: key.name,
@@ -136,6 +150,12 @@ function formFromKey(key: ApiManagerKey): KeyFormState {
     max_requests_per_minute: numStr(key.max_requests_per_minute),
     max_requests_per_day: numStr(key.max_requests_per_day),
     daily_usage_limit_usd: numStr(key.daily_usage_limit_usd),
+    combo_daily_token_limits: Object.fromEntries(
+      Object.entries(key.combo_daily_token_limits ?? {}).map(([id, limit]) => [
+        id,
+        limit > 0 ? formatComboLimit(limit, locale) : '',
+      ])
+    ),
     weekly_usage_limit_usd: numStr(key.weekly_usage_limit_usd),
     max_devices: numStr(key.max_devices),
     usage_limit_enabled: key.usage_limit_enabled,
@@ -218,6 +238,112 @@ function TextField({
         onChange={(event) => onChange(event.target.value)}
       />
     </Field>
+  );
+}
+
+function ComboLimitEditor({
+  combos,
+  values,
+  onChange,
+  t,
+  locale,
+  idPrefix,
+}: {
+  combos: string[];
+  values: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+  t: Translate;
+  locale: string;
+  idPrefix: string;
+}) {
+  const [touched, setTouched] = useState<Set<string>>(() => new Set());
+  const titleId = `${idPrefix}-title`;
+  const hintId = `${idPrefix}-hint`;
+  const update = (id: string, value: string) => onChange({ ...values, [id]: value });
+
+  return (
+    <section className={styles.comboLimits} aria-labelledby={titleId} aria-describedby={hintId}>
+      <div>
+        <h4 id={titleId} className={styles.comboLimitsTitle}>
+          {t('api_manager.keys.combo_daily_token_limits')}
+        </h4>
+        <p id={hintId} className={styles.comboLimitsHint}>
+          {t('api_manager.keys.combo_daily_token_limits_hint')}
+        </p>
+      </div>
+
+      {combos.length === 0 ? (
+        <p className={styles.comboLimitsEmpty}>
+          {t('api_manager.keys.combo_daily_token_limits_empty')}
+        </p>
+      ) : (
+        <ul className={styles.comboLimitList}>
+          {combos.map((id, index) => {
+            const raw = Object.prototype.hasOwnProperty.call(values, id) ? values[id] : '';
+            const parsed = parseComboLimit(raw);
+            const invalid = touched.has(id) && !parsed.ok;
+            const inputId = `${idPrefix}-input-${index}`;
+            const errorId = `${idPrefix}-error-${index}`;
+
+            return (
+              <li
+                key={id}
+                className={`${styles.comboLimitRow} ${invalid ? styles.comboLimitRowInvalid : ''}`}
+              >
+                <label htmlFor={inputId} className={styles.comboLimitName}>
+                  <code>{id}</code>
+                </label>
+                <div className={styles.comboLimitControl}>
+                  <div className={styles.comboLimitInputWrap}>
+                    <input
+                      id={inputId}
+                      className={`${form.input} ${styles.comboLimitInput}`}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={raw}
+                      placeholder={t('api_manager.keys.combo_limit_inherit')}
+                      aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
+                      aria-invalid={invalid || undefined}
+                      onChange={(event) => update(id, event.target.value)}
+                      onBlur={() => {
+                        if (!touched.has(id)) setTouched(new Set(touched).add(id));
+                        if (parsed.ok) {
+                          update(
+                            id,
+                            parsed.value === null ? '' : formatComboLimit(parsed.value, locale)
+                          );
+                        }
+                      }}
+                    />
+                    <span className={styles.comboLimitUnit} aria-hidden="true">
+                      {t('api_manager.keys.combo_daily_token_limit_unit')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.comboLimitClear}
+                    onClick={() => {
+                      update(id, '');
+                      document.getElementById(inputId)?.focus();
+                    }}
+                    disabled={raw.trim() === ''}
+                    aria-label={t('api_manager.keys.combo_daily_token_limit_clear', { combo: id })}
+                    title={t('api_manager.keys.combo_daily_token_limit_clear', { combo: id })}
+                  >
+                    <IconX size={16} aria-hidden="true" />
+                  </button>
+                </div>
+                <p id={errorId} className={styles.comboLimitError} aria-live="polite">
+                  {invalid ? t('api_manager.keys.combo_daily_token_limit_invalid') : null}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -435,6 +561,7 @@ function EditKeyFields({
   form: values,
   set,
   t,
+  locale,
   comboOptions = [],
   modelOptions = [],
   radioGroupName,
@@ -442,11 +569,13 @@ function EditKeyFields({
   form: KeyFormState;
   set: SetField;
   t: Translate;
+  locale: string;
   comboOptions?: string[];
   modelOptions?: string[];
   radioGroupName: string;
 }) {
   const fid = useId();
+  const editableCombos = limitCombos(values.allowed_combos, comboOptions);
   const catalogOptions = CATALOG_SCOPES.map((value) => ({
     value,
     label: t(`api_manager.keys.catalog_scope_${value}`),
@@ -557,6 +686,14 @@ function EditKeyFields({
           {numberField('weekly_usage_limit_usd')}
         </div>
         <div className={form.fieldRow}>{numberField('max_devices')}</div>
+        <ComboLimitEditor
+          combos={editableCombos}
+          values={values.combo_daily_token_limits}
+          onChange={(next) => set('combo_daily_token_limits', next)}
+          t={t}
+          locale={locale}
+          idPrefix={`${fid}-combo-limit`}
+        />
         <CheckRow
           checked={values.usage_limit_enabled}
           onChange={(next) => set('usage_limit_enabled', next)}
@@ -853,6 +990,99 @@ function UsageStat({
   );
 }
 
+function ComboUsageList({
+  apiKey,
+  comboOptions,
+  defaultLimits,
+  onBoost,
+  t,
+  locale,
+}: {
+  apiKey: ApiManagerKey;
+  comboOptions: string[];
+  defaultLimits: Record<string, number>;
+  onBoost: (row: ComboUsageRow) => void;
+  t: Translate;
+  locale: string;
+}) {
+  if (!apiKey.combo_tokens_today) return null;
+  const allowed = limitCombos(apiKey.allowed_combos, comboOptions);
+  const rows = comboUsageRows(
+    allowed,
+    apiKey.combo_daily_token_limits,
+    defaultLimits,
+    apiKey.combo_tokens_today,
+    apiKey.combo_boosts
+  );
+  if (rows.length === 0) return null;
+  const label = t('api_manager.keys.combo_tokens_today');
+
+  return (
+    <dl className={styles.comboUsage} aria-label={label} title={label}>
+      {rows.map((row) => {
+        const percent = row.limit === null ? null : (row.used / row.limit) * 100;
+        const percentText = percent === null ? '' : formatPercent(percent);
+        const canBoost =
+          apiKey.combo_boosts &&
+          (row.boost ||
+            (row.baseLimit !== null &&
+              allowed.includes(row.id) &&
+              comboOptions.includes(row.id) &&
+              apiKey.is_active &&
+              !apiKey.is_banned &&
+              !apiKey.revoked_at));
+        return (
+          <div
+            key={row.id}
+            className={styles.comboUsageItem}
+            data-reached={(percent !== null && percent >= 100) || undefined}
+          >
+            <dt>
+              <code>{row.id}</code>
+            </dt>
+            <dd>
+              {t('api_manager.keys.combo_tokens_used_limit', {
+                used: formatComboLimit(row.used, locale),
+                limit:
+                  row.limit === null
+                    ? t('api_manager.keys.combo_daily_token_limit_placeholder')
+                    : formatComboLimit(row.limit, locale),
+              })}
+            </dd>
+            {percent !== null ? (
+              <dd className={styles.comboUsageMeter}>
+                <Meter
+                  value={percent}
+                  tone={percent >= 100 ? 'critical' : percent >= 80 ? 'warning' : 'good'}
+                  ariaLabel={t('api_manager.keys.combo_tokens_percent', {
+                    combo: row.id,
+                    percent: percentText,
+                  })}
+                />
+                <span aria-hidden="true">{percentText}</span>
+              </dd>
+            ) : null}
+            {canBoost ? (
+              <dd className={styles.comboUsageActions}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('api_manager.keys.combo_boost_title', { combo: row.id })}
+                  onClick={() => onBoost(row)}
+                >
+                  {row.boost
+                    ? t('api_manager.keys.combo_boost_active', { percent: row.boost.percent })
+                    : t('api_manager.keys.combo_boost_action')}
+                </Button>
+              </dd>
+            ) : null}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 function keyStatusTone(key: ApiManagerKey): 'ok' | 'muted' | 'warn' | 'danger' {
   if (key.revoked_at) return 'danger';
   if (key.is_active && !key.is_banned) return 'ok';
@@ -873,7 +1103,8 @@ function keyStatusLabel(
 }
 
 export function ApiManagerKeysPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
   const showNotification = useNotificationStore((state) => state.showNotification);
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
@@ -882,7 +1113,17 @@ export function ApiManagerKeysPage() {
   const [keys, setKeys] = useState<ApiManagerKey[]>([]);
   const [listFilter, setListFilter] = useState<KeyListStatusFilter>('all');
   const [search, setSearch] = useState('');
-  const [comboOptions, setComboOptions] = useState<string[]>([]);
+  const [combos, setCombos] = useState<ApiManagerCombo[]>([]);
+  const comboOptions = useMemo(() => combos.map(({ id }) => id).filter(Boolean), [combos]);
+  const defaultComboLimits = useMemo(
+    () =>
+      Object.fromEntries(combos.map(({ id, options }) => [id, options?.daily_token_limit ?? 0])),
+    [combos]
+  );
+  const [boostTarget, setBoostTarget] = useState<{ key: ApiManagerKey; row: ComboUsageRow } | null>(
+    null
+  );
+  const [boostSaving, setBoostSaving] = useState(false);
   const [routingBoard, setRoutingBoard] = useState<RoutingBoard | null>(null);
   const [routingCatalog, setRoutingCatalog] = useState<RoutingModelCatalog>(EMPTY_CATALOG);
   const catalogRef = useRef<RoutingModelCatalog>(EMPTY_CATALOG);
@@ -988,8 +1229,12 @@ export function ApiManagerKeysPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await apiManagerKeysApi.list();
+      const [data, comboList] = await Promise.all([
+        apiManagerKeysApi.list(),
+        apiManagerCombosApi.list().catch(() => null),
+      ]);
       setKeys(data);
+      if (comboList) setCombos(comboList);
     } catch (error) {
       showNotification(getErrorMessage(error, t('api_manager.keys.load_error')), 'error');
     } finally {
@@ -1000,23 +1245,6 @@ export function ApiManagerKeysPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    let active = true;
-    apiManagerCombosApi
-      .list()
-      .then((combos) => {
-        if (!active) return;
-        // Keys allow combos by id; renaming a combo keeps the id, so the key ACL stays valid.
-        setComboOptions(combos.map((combo) => combo.id).filter(Boolean));
-      })
-      .catch(() => {
-        if (active) setComboOptions([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     const requestId = ++modelRequestRef.current;
@@ -1108,13 +1336,19 @@ export function ApiManagerKeysPage() {
 
   const openEdit = (key: ApiManagerKey) => {
     setEditKey(key);
-    setEditForm(formFromKey(key));
+    setEditForm(formFromKey(key, i18n.resolvedLanguage ?? i18n.language));
   };
 
   const handleEditSave = async () => {
     if (!editKey) return;
     if (!editForm.name.trim()) {
       showNotification(t('api_manager.keys.name_required'), 'error');
+      return;
+    }
+
+    const comboLimits = comboLimitBody(editForm.combo_daily_token_limits);
+    if (!comboLimits) {
+      showNotification(t('api_manager.keys.combo_daily_token_limit_invalid'), 'error');
       return;
     }
 
@@ -1132,6 +1366,7 @@ export function ApiManagerKeysPage() {
       max_requests_per_minute: nullNum(editForm.max_requests_per_minute),
       max_requests_per_day: nullNum(editForm.max_requests_per_day),
       daily_usage_limit_usd: nullNum(editForm.daily_usage_limit_usd),
+      combo_daily_token_limits: comboLimits,
       weekly_usage_limit_usd: nullNum(editForm.weekly_usage_limit_usd),
       max_devices: nullNum(editForm.max_devices),
       is_active: editForm.is_active,
@@ -1150,6 +1385,21 @@ export function ApiManagerKeysPage() {
       showNotification(getErrorMessage(error, t('api_manager.keys.update_error')), 'error');
     } finally {
       setEditSaving(false);
+    }
+  };
+
+  const handleBoost = async (percent: number) => {
+    if (!boostTarget || boostSaving) return;
+    setBoostSaving(true);
+    try {
+      await apiManagerKeysApi.setComboBoost(boostTarget.key.id, boostTarget.row.id, percent);
+      setBoostTarget(null);
+      showNotification(t('api_manager.keys.combo_boost_saved'), 'success');
+      await load();
+    } catch (error) {
+      showNotification(getErrorMessage(error, t('api_manager.keys.combo_boost_error')), 'error');
+    } finally {
+      setBoostSaving(false);
     }
   };
 
@@ -1305,6 +1555,14 @@ export function ApiManagerKeysPage() {
                     <span className={styles.metaDot} aria-hidden="true" />
                     <span>{key.created_at ? new Date(key.created_at).toLocaleString() : '—'}</span>
                   </div>
+                  <ComboUsageList
+                    apiKey={key}
+                    comboOptions={comboOptions}
+                    defaultLimits={defaultComboLimits}
+                    onBoost={(row) => setBoostTarget({ key, row })}
+                    t={t}
+                    locale={locale}
+                  />
                 </div>
                 <div className={styles.rowActions}>
                   <Button size="sm" variant="ghost" onClick={() => setUsageKey(key)}>
@@ -1406,12 +1664,59 @@ export function ApiManagerKeysPage() {
             form={editForm}
             set={setEditField}
             t={t}
+            locale={i18n.resolvedLanguage ?? i18n.language}
             comboOptions={comboOptions}
             modelOptions={modelOptions}
             radioGroupName="edit-model-access-mode"
           />
         )}
       </Sheet>
+
+      <Modal
+        open={boostTarget !== null}
+        onClose={() => setBoostTarget(null)}
+        closeDisabled={boostSaving}
+        title={t('api_manager.keys.combo_boost_title', { combo: boostTarget?.row.id ?? '' })}
+        footer={
+          boostTarget && (
+            <div className={styles.comboBoostActions}>
+              {boostTarget.row.boost && (
+                <Button
+                  variant="secondary"
+                  disabled={boostSaving}
+                  onClick={() => void handleBoost(0)}
+                >
+                  {t('api_manager.keys.combo_boost_clear')}
+                </Button>
+              )}
+              {COMBO_BOOST_PERCENTS.map((percent) => (
+                <Button
+                  key={percent}
+                  disabled={boostSaving || boostTarget.row.boost?.percent === percent}
+                  onClick={() => void handleBoost(percent)}
+                >
+                  {t('api_manager.keys.combo_boost_choice', {
+                    percent,
+                    limit: formatComboLimit(
+                      boostedComboLimit(boostTarget.row.baseLimit ?? 0, percent),
+                      locale
+                    ),
+                  })}
+                </Button>
+              ))}
+            </div>
+          )
+        }
+      >
+        {boostTarget && (
+          <p>
+            {t('api_manager.keys.combo_boost_hint', {
+              keyName: boostTarget.key.name,
+              limit: formatComboLimit(boostTarget.row.baseLimit ?? 0, locale),
+            })}
+          </p>
+        )}
+      </Modal>
 
       <Modal
         open={revealedSecret !== null}
