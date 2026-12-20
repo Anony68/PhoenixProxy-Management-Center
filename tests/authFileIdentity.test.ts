@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  credentialDisplayNames,
   deriveAuthFileIdentity,
   shortAuthFileName,
   stripJsonExtension,
@@ -226,5 +227,26 @@ describe('deriveAuthFileIdentity with a user label', () => {
   test('a blank label keeps the email identity', () => {
     const identity = deriveAuthFileIdentity(authFile({ email: 'a@b.com', displayLabel: '  ' }));
     expect(identity.kind).toBe('email');
+  });
+});
+
+describe('credentialDisplayNames', () => {
+  test('maps usage references to the label, then email, then the file name', () => {
+    const names = credentialDisplayNames([
+      authFile({
+        id: 'a.json',
+        name: 'a.json',
+        authIndex: '7',
+        displayLabel: 'Team A',
+        email: 'a@x.io',
+      }),
+      authFile({ id: 'b.json', name: 'b.json', email: 'b@x.io' }),
+      authFile({ id: 'c.json', name: 'c.json' }),
+    ]);
+    expect(names.get('a.json')).toBe('Team A');
+    expect(names.get('7')).toBe('Team A');
+    expect(names.get('b.json')).toBe('b@x.io');
+    expect(names.get('c.json')).toBe('c');
+    expect(names.get('deleted.json')).toBeUndefined();
   });
 });

@@ -5,6 +5,8 @@ import { Select } from '@/components/ui/Select';
 import { IconRefreshCw } from '@/components/ui/icons';
 import { PageMeta, type PageMetaItem } from '@/components/common/PageMeta';
 import { getTypeLabel } from '@/features/authFiles/constants';
+import { credentialDisplayNames } from '@/features/authFiles/identity';
+import { authFilesApi } from '@/services/api/authFiles';
 import { useRevealGroup } from '@/hooks/motion';
 import { apiManagerKeysApi, type ApiManagerKey } from '@/services/api/apiManagerKeys';
 import {
@@ -199,6 +201,7 @@ export function AnalyticsPage() {
   const [toDay, setToDay] = useState(() => dayKeys(1)[0]);
   const [keyFilter, setKeyFilter] = useState('');
   const [keys, setKeys] = useState<ApiManagerKey[]>([]);
+  const [accountNames, setAccountNames] = useState<Map<string, string>>(() => new Map());
   const [data, setData] = useState<UsageAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -244,6 +247,10 @@ export function AnalyticsPage() {
       .list()
       .then(setKeys)
       .catch(() => setKeys([]));
+    authFilesApi
+      .list()
+      .then((res) => setAccountNames(credentialDisplayNames(res.files ?? [])))
+      .catch(() => setAccountNames(new Map()));
   }, []);
 
   const keyName = useCallback(
@@ -641,7 +648,9 @@ export function AnalyticsPage() {
             title={t('analytics.by_account')}
             rows={data?.by_account ?? []}
             nameLabel={t('analytics.account')}
-            name={(r) => r.auth_id || t('analytics.unknown')}
+            name={(r) =>
+              (r.auth_id && accountNames.get(r.auth_id)) || r.auth_id || t('analytics.unknown')
+            }
             extra={{ label: t('analytics.provider'), render: (r) => providerName(r.provider) }}
             totalForShare={view.total}
             t={t}

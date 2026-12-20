@@ -73,6 +73,23 @@ export const deriveAuthFileIdentity = (file: AuthFileItem): AuthFileIdentity => 
 };
 
 /**
+ * Card display name keyed by every reference a usage event may record for a credential
+ * (auth_index, file name, credential id).
+ */
+export const credentialDisplayNames = (files: AuthFileItem[]): Map<string, string> => {
+  const names = new Map<string, string>();
+  for (const file of files) {
+    const { primary } = deriveAuthFileIdentity(file);
+    if (!primary) continue;
+    for (const ref of [file.authIndex, file.name, file.id]) {
+      const key = typeof ref === 'string' || typeof ref === 'number' ? String(ref).trim() : '';
+      if (key) names.set(key, primary);
+    }
+  }
+  return names;
+};
+
+/**
  * Compact card title for credentials identified only by file name: drops the provider prefix
  * the type badge already shows, then keeps the first segment and the tail of long IDs
  * ("cursor-google-oauth2_user_01KR…TJ" → "google…8EG1TJ"). The full name stays in the tooltip.
