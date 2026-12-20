@@ -230,6 +230,23 @@ describe('Meta Muse DCA quota request', () => {
     }
   });
 
+  test('reports a missing subscription without exposing the error body', async () => {
+    const body = { code: 4705002, detail: 'fixture-secret', status: 403 };
+    for (const payload of [body, JSON.stringify(body)]) {
+      const fetchQuota = createMetaQuotaFetcher({
+        ...defaults,
+        request: async () => result(403, payload),
+      });
+      const error = await expectMetaError(fetchQuota(file('1')), 'subscription_required', 403);
+      expect(JSON.stringify(error)).not.toContain('fixture-secret');
+    }
+    const otherCode = createMetaQuotaFetcher({
+      ...defaults,
+      request: async () => result(403, { code: 1 }),
+    });
+    await expectMetaError(otherCode(file('1')), 'request_failed', 403);
+  });
+
   test('parses bodyText when the parsed body is absent', async () => {
     const fetchQuota = createMetaQuotaFetcher({
       ...defaults,

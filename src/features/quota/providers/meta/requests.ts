@@ -4,6 +4,8 @@ import { parseMetaQuotaPayload } from '@/services/api/metaQuota';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 
 export const META_MUSE_QUOTA_URL = 'https://api.meta.ai/muse-code/key';
+/** Meta's 403 problem code for an account with no Muse Code subscription or payment method. */
+const META_SUBSCRIPTION_REQUIRED_CODE = 4705002;
 
 export type MetaQuotaErrorCode =
   | 'missing_auth_index'
@@ -13,6 +15,7 @@ export type MetaQuotaErrorCode =
   | 'download_failed'
   | 'stale_request'
   | 'invalid_response'
+  | 'subscription_required'
   | 'request_failed';
 
 export class MetaQuotaError extends Error {
@@ -49,6 +52,20 @@ const readDcaToken = (text: string): string => {
   const token = typeof raw === 'string' ? raw.trim() : '';
   if (!/^dca:[^\s]+$/.test(token)) throw new MetaQuotaError('missing_dca_token');
   return token;
+};
+
+/** Read only the numeric problem code; the rest of an error body can carry PII. */
+const readProblemCode = (payload: unknown): number | undefined => {
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      return undefined;
+    }
+  }
+  const code =
+    payload && typeof payload === 'object' ? (payload as { code?: unknown }).code : undefined;
+  return typeof code === 'number' ? code : undefined;
 };
 
 /** Secrets remain request-local, never in quota state, errors, or browser storage. */
@@ -109,6 +126,12 @@ export function createMetaQuotaFetcher(deps: MetaQuotaDependencies) {
     // Never derive an error message from body/bodyText: the endpoint can echo
     // api_key and other PII even on errors.
     if (!(response.statusCode >= 200 && response.statusCode < 300)) {
+      if (
+        response.statusCode === 403 &&
+        readProblemCode(response.body ?? response.bodyText) === META_SUBSCRIPTION_REQUIRED_CODE
+      ) {
+        throw new MetaQuotaError('subscription_required', response.statusCode);
+      }
       throw new MetaQuotaError('request_failed', response.statusCode);
     }
 

@@ -2501,6 +2501,7 @@
     "empty_data": "Quota không xác định. Có thể bạn chưa thực hiện yêu cầu model nào.",
     "invalid_response": "Muse trả về phản hồi quota không hợp lệ.",
     "request_failed": "Yêu cầu quota Muse thất bại. Hãy kiểm tra xem credential DCA có hợp lệ không.",
+    "subscription_required": "Meta yêu cầu tài khoản này có gói Muse Code hoặc phương thức thanh toán (accountscenter.meta.com/muse_code). Tài khoản chưa thể phục vụ request cho đến khi được thêm.",
     "missing_file": "Tra cứu quota yêu cầu file xác thực Meta có thể tải xuống.",
     "missing_dca_token": "File xác thực không có dca_token hợp lệ. Vui lòng đăng nhập lại bằng Muse OAuth.",
     "invalid_auth_file": "File xác thực đã tải xuống không phải là JSON hợp lệ.",
